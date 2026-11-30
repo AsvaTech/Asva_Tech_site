@@ -1,0 +1,363 @@
+import { useEffect, useState } from "react";
+import { ArrowRight, Check, ClipboardList, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import {
+  api,
+  type AdminOverview,
+  type AdminProject,
+  type AdminTeamMember,
+  type Inquiry,
+} from "../lib/api";
+
+type ModuleKey = "overview" | "inquiries" | "projects" | "team" | "settings" | "audit";
+type ModuleStatus = { state: "idle" | "loading" | "success" | "error"; message?: string };
+
+const initialStatuses: Record<ModuleKey, ModuleStatus> = {
+  overview: { state: "idle" },
+  inquiries: { state: "idle" },
+  projects: { state: "idle" },
+  team: { state: "idle" },
+  settings: { state: "idle" },
+  audit: { state: "idle" },
+};
+
+const tabs: Array<{ key: ModuleKey; label: string }> = [
+  { key: "overview", label: "Dashboard Overview" },
+  { key: "inquiries", label: "Inquiries" },
+  { key: "projects", label: "Projects CRUD & Payments" },
+  { key: "team", label: "Our Team CRUD" },
+  { key: "settings", label: "Settings & Password" },
+  { key: "audit", label: "Audit Logs" },
+];
+
+function messageOf(error: unknown) {
+  return error instanceof Error ? error.message : "The request could not be completed.";
+}
+
+function money(value: number) {
+  return new Intl.NumberFormat(undefined, { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+}
+
+function inquiryStatusClass(status: Inquiry["status"]) {
+  if (status === "Accepted" || status === "Converted") return "bg-emerald-100 text-emerald-800";
+  if (status === "Approved") return "bg-blue-100 text-blue-800";
+  if (status === "Rejected") return "bg-rose-100 text-rose-800";
+  return "bg-amber-100 text-amber-900";
+}
+
+export function AdminDashboard({ founderName, onSignOut }: { founderName: string; onSignOut: () => void }) {
+  const [activeTab, setActiveTab] = useState<ModuleKey>("overview");
+  const [statuses, setStatuses] = useState(initialStatuses);
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [projects, setProjects] = useState<AdminProject[]>([]);
+  const [members, setMembers] = useState<AdminTeamMember[]>([]);
+  const [auditLogs, setAuditLogs] = useState<Array<{ id: string; action: string; actor: string; created_at: string }>>([]);
+
+  const setStatus = (key: ModuleKey, next: ModuleStatus) => {
+    setStatuses((current) => ({ ...current, [key]: next }));
+  };
+
+  const load = async (key: ModuleKey) => {
+    setStatus(key, { state: "loading" });
+    try {
+      if (key === "overview") setOverview(await api.adminOverview());
+      if (key === "inquiries") setInquiries((await api.adminInquiries()).inquiries);
+      if (key === "projects") setProjects((await api.adminProjects()).projects);
+      if (key === "team") setMembers((await api.adminTeam()).members);
+      if (key === "audit") setAuditLogs((await api.adminAuditLogs()).logs);
+      setStatus(key, { state: "success" });
+    } catch (error) {
+      setStatus(key, { state: "error", message: messageOf(error) });
+    }
+  };
+
+  useEffect(() => {
+    void load("overview");
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "inquiries") {
+      void Promise.all([load("inquiries"), load("team")]);
+    } else if (activeTab !== "overview" && activeTab !== "settings") {
+      void load(activeTab);
+    }
+  }, [activeTab]);
+
+  const run = async (key: ModuleKey, action: () => Promise<unknown>, reload: ModuleKey[] = [key]) => {
+    setStatus(key, { state: "loading" });
+    try {
+      await action();
+      setStatus(key, { state: "success", message: "Changes saved." });
+      await Promise.all(reload.map((module) => load(module)));
+    } catch (error) {
+      setStatus(key, { state: "error", message: messageOf(error) });
+    }
+  };
+
+  const moduleStatus = statuses[activeTab];
+
+  return (
+    <main className="page-canvas min-h-screen">
+      <div className="mx-auto max-w-7xl px-5 pb-12">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-blue-100 py-4">
+          <div className="flex items-center gap-3">
+            <a href="/" aria-label="AsvaTech home" className="rounded-lg bg-white/90 px-2 py-1">
+              <img src="/asvatech-logo.png" alt="AsvaTech" className="h-9 w-auto object-contain" />
+            </a>
+            <div>
+              <p className="section-label">Founder admin</p>
+              <p className="text-sm font-bold text-slate-800">{founderName}</p>
+            </div>
+          </div>
+          <button type="button" className="btn-outline" onClick={onSignOut}>Sign out</button>
+        </header>
+
+        <div className="mt-7 flex flex-wrap gap-2" role="tablist" aria-label="Admin modules">
+          {tabs.map((tab) => (
+            <button key={tab.key} type="button" role="tab" aria-selected={activeTab === tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-bold ${activeTab === tab.key ? "border-blue-700 bg-blue-700 text-white" : "border-blue-100 bg-white/80 text-slate-700 hover:bg-blue-50"}`}>
+              {tab.label}
+            </button>
+          ))}
+          <button type="button" disabled={activeTab === "settings"} onClick={() => activeTab !== "settings" && void load(activeTab)} className="btn-outline ml-auto" aria-label="Refresh current module">
+            <RefreshCw size={16} /> Refresh
+          </button>
+        </div>
+        {moduleStatus.state === "error" && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+            <p>{moduleStatus.message}</p>
+            <button type="button" className="btn-outline" onClick={() => void load(activeTab)}>Retry</button>
+          </div>
+        )}
+        {moduleStatus.message && moduleStatus.state === "success" && (
+          <p role="status" className="asva-pop-in mt-3 text-sm font-bold text-emerald-700">{moduleStatus.message}</p>
+        )}
+        {moduleStatus.state === "loading" && <p className="mt-5 text-sm font-semibold text-slate-600" aria-live="polite">Loading {activeTab}…</p>}
+
+        {activeTab === "overview" && (
+          <section className="mt-6 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[
+                ["Beginning", overview?.counts.beginning],
+                ["In Progress", overview?.counts.in_progress],
+                ["Completed", overview?.counts.completed],
+              ].map(([label, count]) => <article key={label} className="card p-5"><p className="text-sm text-slate-600">{label} projects</p><p className="mt-2 text-3xl font-black text-slate-900">{count ?? "—"}</p></article>)}
+            </div>
+            <div className="grid gap-5 lg:grid-cols-2">
+              <article className="card p-6">
+                <h2 className="font-black">Financial summary</h2>
+                <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
+                  <div><dt className="text-slate-500">Agreed</dt><dd className="mt-1 font-black">{overview ? money(overview.financials.agreed) : "—"}</dd></div>
+                  <div><dt className="text-slate-500">Received</dt><dd className="mt-1 font-black text-emerald-700">{overview ? money(overview.financials.received) : "—"}</dd></div>
+                  <div><dt className="text-slate-500">Pending</dt><dd className="mt-1 font-black text-[#BE185D]">{overview ? money(overview.financials.pending) : "—"}</dd></div>
+                </dl>
+              </article>
+              <article className="card p-6">
+                <h2 className="flex items-center gap-2 font-black"><ShieldCheck size={18} className="text-[#BE185D]" /> Overdue projects</h2>
+                {overview?.overdue.length ? <ul className="mt-4 space-y-2">{overview.overdue.map((project) => <li key={project.id} className="rounded-lg border border-pink-100 bg-pink-50/60 p-3 text-sm"><b>{project.name}</b><span className="block text-slate-600">Target end: {project.target_end_date}</span></li>)}</ul> : <p className="mt-3 text-sm text-slate-600">{overview ? "No overdue projects." : "Summary is not available yet."}</p>}
+              </article>
+            </div>
+          </section>
+        )}
+
+        {activeTab === "inquiries" && <InquiryQueue inquiries={inquiries} members={members} refresh={() => { void Promise.all([load("team"), load("inquiries")]); }} run={run} />}
+        {activeTab === "projects" && <ProjectsModule projects={projects} members={members} run={run} />}
+        {activeTab === "team" && <TeamModule members={members} run={run} />}
+        {activeTab === "settings" && <SettingsModule founderName={founderName} run={run} />}
+        {activeTab === "audit" && (
+          <section className="card mt-6 p-6">
+            <h2 className="flex items-center gap-2 font-black"><ClipboardList size={18} className="text-blue-700" /> Read-only audit log</h2>
+            <div className="mt-4 divide-y divide-slate-100">{auditLogs.map((entry) => <article key={entry.id} className="grid gap-1 py-3 text-sm sm:grid-cols-[1fr_auto]"><p><b>{entry.action}</b><span className="ml-2 text-slate-600">by {entry.actor}</span></p><time className="text-slate-500">{new Date(entry.created_at).toLocaleString()}</time></article>)}</div>
+            {!auditLogs.length && statuses.audit.state === "success" && <p className="mt-4 text-sm text-slate-600">No audit entries are available.</p>}
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function InquiryQueue({ inquiries, members, refresh, run }: {
+  inquiries: Inquiry[];
+  members: AdminTeamMember[];
+  refresh: () => void;
+  run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[]) => Promise<void>;
+}) {
+  const [followUps, setFollowUps] = useState<Record<string, string>>({});
+  const [convertDates, setConvertDates] = useState<Record<string, { start_date: string; target_end_date: string }>>({});
+  return (
+    <section className="mt-6 space-y-4">
+      {!inquiries.length && <p className="card p-6 text-sm text-slate-600">No inquiries are available.</p>}
+      {inquiries.map((item) => (
+        <article key={item.id} className="card p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><p className="font-mono text-xs font-black text-[#BE185D]">{item.reference_code}</p><h2 className="mt-1 font-black">{item.name} · {item.project_type}</h2><p className="text-sm text-slate-600">{item.email} · {item.phone}</p><p className="mt-2 text-sm text-slate-700">{item.description}</p><p className="mt-1 text-xs text-slate-500">{item.budget_range ? `${item.budget_range} · ` : ""}{item.timeline}</p></div>
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${inquiryStatusClass(item.status)}`}>{item.status}</span>
+          </div>
+          <div className="mt-4 grid gap-3 border-t border-blue-100 pt-4 md:grid-cols-2">
+            <label className="text-xs font-bold text-slate-600">Assign founder
+              <select className="input mt-1" value={item.owner_founder ?? ""} onChange={(event) => void run("inquiries", () => api.updateInquiry(item.id, { owner_founder: event.target.value || null }), ["inquiries"])}>
+                <option value="">Unassigned</option>{members.map((member) => <option key={member.id} value={member.name}>{member.name}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-bold text-slate-600">Inquiry status
+              <select className="input mt-1" value={item.status} onChange={(event) => void run("inquiries", () => api.updateInquiry(item.id, { status: event.target.value as Inquiry["status"] }), ["inquiries"])}>
+                {["New", "Approved", "Accepted", "Rejected", "Converted"].map((status) => <option key={status}>{status}</option>)}
+              </select>
+            </label>
+            <div className="flex flex-wrap items-end gap-2">
+              {item.status === "New" && <button type="button" className="btn-primary" onClick={() => void run("inquiries", () => api.updateInquiry(item.id, { status: "Approved" }), ["inquiries"])}>Approve</button>}
+              {item.status === "Approved" && <button type="button" className="btn-primary" onClick={() => void run("inquiries", () => api.updateInquiry(item.id, { status: "Accepted" }), ["inquiries"])}>Accept</button>}
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {(["email", "whatsapp"] as const).map((channel) => <span key={channel} className="rounded-lg border border-slate-200 bg-white/80 px-3 py-2">{channel}: {item.alert_status?.[channel] ?? "unknown"}{item.alert_status?.[channel] === "failed" && <button className="ml-2 font-bold text-blue-700 underline" onClick={() => void run("inquiries", () => api.retryInquiryAlert(item.id, channel), ["inquiries"])}>Retry</button>}</span>)}
+            </div>
+            <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); const note = followUps[item.id]?.trim(); if (note) void run("inquiries", () => api.logInquiryFollowUp(item.id, { channel: "message", note }), ["inquiries"]); }}>
+              <input className="input min-w-0 flex-1" placeholder="Follow-up note" value={followUps[item.id] ?? ""} onChange={(event) => setFollowUps((state) => ({ ...state, [item.id]: event.target.value }))} />
+              <button className="btn-outline" type="submit">Msg Logged</button>
+              <button className="btn-outline" type="button" onClick={() => { const note = followUps[item.id]?.trim(); if (note) void run("inquiries", () => api.logInquiryFollowUp(item.id, { channel: "call", note }), ["inquiries"]); }}>Call Logged</button>
+            </form>
+          </div>
+          {item.status === "Accepted" && <form className="mt-4 flex flex-wrap items-end gap-3 border-t border-blue-100 pt-4" onSubmit={(event) => { event.preventDefault(); const dates = convertDates[item.id] ?? { start_date: "", target_end_date: "" }; void run("inquiries", () => api.convertInquiry(item.id, { ...dates, owner_founder: item.owner_founder ?? "" }), ["inquiries", "projects", "overview"]); }}>
+            <label className="text-xs font-bold">Start date<input className="input mt-1" required type="date" onChange={(event) => setConvertDates((state) => ({ ...state, [item.id]: { ...(state[item.id] ?? { start_date: "", target_end_date: "" }), start_date: event.target.value } }))} /></label>
+            <label className="text-xs font-bold">Target end date<input className="input mt-1" required type="date" onChange={(event) => setConvertDates((state) => ({ ...state, [item.id]: { ...(state[item.id] ?? { start_date: "", target_end_date: "" }), target_end_date: event.target.value } }))} /></label>
+            <button className="btn-primary" type="submit">Set dates &amp; create project <ArrowRight size={16} /></button>
+          </form>}
+        </article>
+      ))}
+      <button type="button" onClick={refresh} className="btn-outline"><RefreshCw size={16} /> Refresh queue</button>
+    </section>
+  );
+}
+
+function ProjectsModule({ projects, members, run }: {
+  projects: AdminProject[];
+  members: AdminTeamMember[];
+  run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[]) => Promise<void>;
+}) {
+  const [newProject, setNewProject] = useState({ name: "", client_name: "", owner_founder: "", start_date: "", target_end_date: "", status: "Beginning" as AdminProject["status"], agreed_amount: 0 });
+  const [projectDrafts, setProjectDrafts] = useState<Record<string, Pick<AdminProject, "name" | "client_name" | "owner_founder" | "start_date" | "target_end_date" | "status" | "agreed_amount">>>({});
+  const [payments, setPayments] = useState<Record<string, { amount: number; date: string; mode: string; note: string; founder: string }>>({});
+  const reload = ["projects", "overview"] as ModuleKey[];
+  return (
+    <section className="mt-6 space-y-4">
+      <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.createAdminProject(newProject), reload); }}>
+        <h2 className="md:col-span-3 font-black">Create project</h2>
+        <input className="input" required placeholder="Project name" value={newProject.name} onChange={(event) => setNewProject({ ...newProject, name: event.target.value })} />
+        <input className="input" required placeholder="Client name" value={newProject.client_name} onChange={(event) => setNewProject({ ...newProject, client_name: event.target.value })} />
+        <select className="input" required value={newProject.owner_founder} onChange={(event) => setNewProject({ ...newProject, owner_founder: event.target.value })}><option value="">Assign founder</option>{members.map((member) => <option key={member.id}>{member.name}</option>)}</select>
+        <select className="input" value={newProject.status} onChange={(event) => setNewProject({ ...newProject, status: event.target.value as AdminProject["status"] })}>{["Beginning", "In Progress", "Completed"].map((status) => <option key={status}>{status}</option>)}</select>
+        <input className="input" required type="date" aria-label="Project start date" value={newProject.start_date} onChange={(event) => setNewProject({ ...newProject, start_date: event.target.value })} />
+        <input className="input" required type="date" aria-label="Project target end date" value={newProject.target_end_date} onChange={(event) => setNewProject({ ...newProject, target_end_date: event.target.value })} />
+        <input className="input" required min="0" type="number" aria-label="Agreed amount" value={newProject.agreed_amount} onChange={(event) => setNewProject({ ...newProject, agreed_amount: Number(event.target.value) })} />
+        <button className="btn-primary md:col-span-3" type="submit">Create project</button>
+      </form>
+      {projects.map((project) => {
+        const initialDraft = {
+          name: project.name,
+          client_name: project.client_name,
+          owner_founder: project.owner_founder,
+          start_date: project.start_date,
+          target_end_date: project.target_end_date,
+          status: project.status,
+          agreed_amount: project.agreed_amount,
+        };
+        const draft = projectDrafts[project.id] ?? initialDraft;
+        const updateDraft = (values: Partial<typeof draft>) => setProjectDrafts((current) => ({
+          ...current,
+          [project.id]: { ...(current[project.id] ?? initialDraft), ...values },
+        }));
+        const payment = payments[project.id] ?? { amount: 0, date: "", mode: "Bank transfer", note: "", founder: project.owner_founder };
+        return <article key={project.id} className="card p-5">
+          <form className="grid gap-3 border-b border-blue-100 pb-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.updateAdminProject(project.id, draft), reload); }}>
+            <label className="text-xs font-bold">Project name<input className="input mt-1" required value={draft.name} onChange={(event) => updateDraft({ name: event.target.value })} /></label>
+            <label className="text-xs font-bold">Client name<input className="input mt-1" required value={draft.client_name} onChange={(event) => updateDraft({ client_name: event.target.value })} /></label>
+            <label className="text-xs font-bold">Owner founder<select className="input mt-1" required value={draft.owner_founder} onChange={(event) => updateDraft({ owner_founder: event.target.value })}><option value="">Assign founder</option>{members.map((member) => <option key={member.id}>{member.name}</option>)}</select></label>
+            <label className="text-xs font-bold">Lifecycle<select className="input mt-1" value={draft.status} onChange={(event) => updateDraft({ status: event.target.value as AdminProject["status"] })}>{["Beginning", "In Progress", "Completed"].map((status) => <option key={status}>{status}</option>)}</select></label>
+            <label className="text-xs font-bold">Start date<input className="input mt-1" required type="date" value={draft.start_date} onChange={(event) => updateDraft({ start_date: event.target.value })} /></label>
+            <label className="text-xs font-bold">Target end date<input className="input mt-1" required type="date" value={draft.target_end_date} onChange={(event) => updateDraft({ target_end_date: event.target.value })} /></label>
+            <label className="text-xs font-bold">Agreed amount<input className="input mt-1" required type="number" min="0" value={draft.agreed_amount} onChange={(event) => updateDraft({ agreed_amount: Number(event.target.value) })} /></label>
+            <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1 rounded-lg bg-blue-50/70 p-3 text-sm"><p>Received: {money(project.received_amount)}</p><p className="font-bold text-[#BE185D]">Pending: {money(project.pending_amount)}</p></div><button className="btn-primary" type="submit">Save changes</button></div>
+          </form>
+          <details className="mt-4 border-t border-blue-100 pt-3"><summary className="cursor-pointer text-sm font-bold text-blue-800">Add financial ledger entry</summary>
+            <form className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.addProjectPayment(project.id, payment), reload); }}>
+              <input className="input" required type="number" min="0.01" step="0.01" placeholder="Amount" value={payment.amount || ""} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, amount: Number(event.target.value) } })} />
+              <input className="input" required type="date" aria-label="Payment date" value={payment.date} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, date: event.target.value } })} />
+              <select className="input" value={payment.mode} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, mode: event.target.value } })}><option>Bank transfer</option><option>Cash</option><option>UPI</option><option>Other</option></select>
+              <select className="input" required value={payment.founder} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, founder: event.target.value } })}><option value="">Founder</option>{members.map((member) => <option key={member.id}>{member.name}</option>)}</select>
+              <input className="input" placeholder="Note" value={payment.note} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, note: event.target.value } })} />
+              <button className="btn-primary sm:col-span-2 lg:col-span-5" type="submit">Record payment</button>
+            </form>
+            {!!project.payments.length && <ul className="mt-3 divide-y divide-blue-100 text-sm">{project.payments.map((entry) => <li key={entry.id} className="py-2">{money(entry.amount)} · {entry.date} · {entry.mode} · {entry.founder} {entry.note && `· ${entry.note}`}</li>)}</ul>}
+          </details>
+          <button type="button" className="btn-outline mt-4 text-red-700" onClick={() => { if (window.confirm(`Delete ${project.name}?`)) void run("projects", () => api.deleteAdminProject(project.id), reload); }}>Delete project</button>
+        </article>;
+      })}
+      {!projects.length && <p className="card p-5 text-sm text-slate-600">No projects are available.</p>}
+    </section>
+  );
+}
+
+function TeamModule({ members, run }: { members: AdminTeamMember[]; run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[]) => Promise<void> }) {
+  const [draft, setDraft] = useState({ name: "", email: "", role: "" });
+  const [memberDrafts, setMemberDrafts] = useState<Record<string, AdminTeamMember>>({});
+  const reload = ["team"] as ModuleKey[];
+  return <section className="mt-6 space-y-4">
+    <form className="card grid gap-3 p-5 sm:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void run("team", () => api.createAdminTeamMember(draft), reload); setDraft({ name: "", email: "", role: "" }); }}>
+      <h2 className="sm:col-span-4 flex items-center gap-2 font-black"><Users size={18} className="text-blue-700" /> Add team member</h2>
+      <input className="input" required placeholder="Name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+      <input className="input" required type="email" placeholder="Email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} />
+      <input className="input" required placeholder="Role" value={draft.role} onChange={(event) => setDraft({ ...draft, role: event.target.value })} />
+      <button className="btn-primary" type="submit">Add member</button>
+    </form>
+    {members.map((member) => {
+      const current = memberDrafts[member.id] ?? member;
+      const updateMember = (values: Partial<AdminTeamMember>) => setMemberDrafts((state) => ({
+        ...state,
+        [member.id]: { ...(state[member.id] ?? member), ...values },
+      }));
+      return <form key={member.id} className="card grid gap-3 p-4 sm:grid-cols-[1fr_1fr_1fr_auto_auto]" onSubmit={(event) => { event.preventDefault(); void run("team", () => api.updateAdminTeamMember(member.id, { name: current.name, email: current.email, role: current.role }), reload); }}>
+        <input className="input" aria-label={`${member.name} name`} required value={current.name} onChange={(event) => updateMember({ name: event.target.value })} />
+        <input className="input" aria-label={`${member.name} email`} required type="email" value={current.email} onChange={(event) => updateMember({ email: event.target.value })} />
+        <input className="input" aria-label={`${member.name} role`} required value={current.role} onChange={(event) => updateMember({ role: event.target.value })} />
+        <button type="submit" className="btn-outline">Save</button>
+        <button type="button" className="btn-outline text-red-700" onClick={() => { if (window.confirm(`Remove ${member.name}?`)) void run("team", () => api.deleteAdminTeamMember(member.id), reload); }}>Remove</button>
+      </form>;
+    })}
+  </section>;
+}
+
+function SettingsModule({ founderName, run }: { founderName: string; run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[]) => Promise<void> }) {
+  const [name, setName] = useState(founderName);
+  const [resetState, setResetState] = useState<"idle" | "otp_sent" | "success">("idle");
+  const [otp, setOtp] = useState("");
+  const [password, setPassword] = useState("");
+  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const email = localStorage.getItem("asvatech_admin_email") ?? "";
+  const updatePassword = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); setError(null); setNotice(null);
+    try {
+      if (resetState === "idle") {
+        const result = await api.forgotPassword({ email });
+        setDevOtp(result.dev_otp ?? null); setResetState("otp_sent"); setNotice(result.message);
+        return;
+      }
+      await api.resetPassword({ email, otp, new_password: password });
+      setResetState("success"); setNotice("Password updated successfully.");
+    } catch (err) { setError(messageOf(err)); }
+  };
+  return <section className="mt-6 grid gap-5 lg:grid-cols-2">
+    <form className="card space-y-3 p-5" onSubmit={(event) => { event.preventDefault(); void run("settings", () => api.updateAdminProfile({ name }), ["overview"]); }}>
+      <h2 className="font-black">Founder profile</h2><label className="block text-xs font-bold">Display name<input className="input mt-1" required value={name} onChange={(event) => setName(event.target.value)} /></label><button className="btn-primary" type="submit">Save profile</button>
+    </form>
+    <form className="card space-y-3 p-5" onSubmit={updatePassword}>
+      <h2 className="font-black">Forgot / new password</h2><p className="text-sm text-slate-600">Send a password reset code to your verified account email: {email}</p>
+      {resetState === "otp_sent" && <><label className="block text-xs font-bold">OTP<input className="input mt-1" required value={otp} onChange={(event) => setOtp(event.target.value)} /></label>{devOtp && <p className="text-xs font-bold text-amber-700">Development OTP: {devOtp}</p>}<label className="block text-xs font-bold">New password<input className="input mt-1" required type="password" minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} /></label></>}
+      {notice && <p role="status" className="asva-pop-in text-sm text-emerald-700">{notice}</p>}{error && <p role="alert" className="asva-pop-in text-sm text-red-700">{error}</p>}
+      {resetState !== "success" && <button className="btn-primary" type="submit">{resetState === "idle" ? "Send reset code" : "Set new password"} <Check size={16} /></button>}
+      {resetState === "success" && <p className="font-bold text-emerald-700">Password changed.</p>}
+    </form>
+  </section>;
+}

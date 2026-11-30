@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" fill="none">
+  <rect width="800" height="420" rx="28" fill="#F7F5FC"/>
+  <rect x="42" y="27" width="716" height="366" rx="20" fill="#fff" stroke="#E7DFF3" stroke-width="2"/>
+  <rect x="42" y="27" width="169" height="366" rx="20" fill="#30264B"/>
+  <circle cx="79" cy="67" r="16" fill="#F0ABFC"/><path d="M72 69c5-9 12-9 16 0M73 61v1m13-1v1" stroke="#4C1D5A" stroke-width="2" stroke-linecap="round"/>
+  <text x="105" y="72" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">SAHARA</text>
+  <rect x="59" y="110" width="134" height="35" rx="10" fill="#514166"/><circle cx="78" cy="127" r="5" fill="#F0ABFC"/><text x="92" y="132" fill="#fff" font-family="Arial,sans-serif" font-size="11">My check-ins</text>
+  <circle cx="78" cy="174" r="5" fill="#B5A9C6"/><text x="92" y="178" fill="#E5DFF0" font-family="Arial,sans-serif" font-size="11">Mood history</text>
+  <circle cx="78" cy="214" r="5" fill="#B5A9C6"/><text x="92" y="218" fill="#E5DFF0" font-family="Arial,sans-serif" font-size="11">Wellbeing tools</text>
+  <circle cx="78" cy="254" r="5" fill="#B5A9C6"/><text x="92" y="258" fill="#E5DFF0" font-family="Arial,sans-serif" font-size="11">Support options</text>
+  <text x="240" y="64" fill="#806A9B" font-family="Arial,sans-serif" font-size="11" font-weight="700">YOUR PRIVATE WELLBEING SPACE</text>
+  <text x="240" y="95" fill="#30264B" font-family="Arial,sans-serif" font-size="22" font-weight="700">How have you been feeling?</text>
+  <text x="240" y="117" fill="#786B88" font-family="Arial,sans-serif" font-size="12">A gentle check-in, whenever you are ready.</text>
+  <rect x="240" y="140" width="488" height="92" rx="15" fill="#FBF8FE" stroke="#EEE5F6"/>
+  <text x="260" y="166" fill="#67547E" font-family="Arial,sans-serif" font-size="11" font-weight="700">TODAY'S MOOD</text>
+  <circle cx="291" cy="199" r="18" fill="#FCE7F3"/><path d="M284 201c4 5 10 5 14 0m-12-8h.1m10 0h.1" stroke="#BE185D" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="322" y="204" fill="#3B2E50" font-family="Arial,sans-serif" font-size="14" font-weight="700">A little more settled</text>
+  <rect x="608" y="184" width="98" height="30" rx="15" fill="#F3E8FF"/><text x="625" y="203" fill="#7E22CE" font-family="Arial,sans-serif" font-size="10" font-weight="700">View reflection</text>
+  <rect x="240" y="250" width="300" height="122" rx="15" fill="#fff" stroke="#EEE5F6"/>
+  <text x="258" y="274" fill="#3B2E50" font-family="Arial,sans-serif" font-size="12" font-weight="700">Your week at a glance</text>
+  <path d="M266 343h248M266 319h248M266 295h248" stroke="#F1ECF5"/><path d="M277 326c22-20 35 13 56-3s36-28 55-4 38 16 57-5 34 8 56-7" stroke="#A855F7" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="277" cy="326" r="5" fill="#DB2777"/><circle cx="388" cy="319" r="5" fill="#DB2777"/><circle cx="501" cy="307" r="5" fill="#DB2777"/>
+  <rect x="552" y="250" width="176" height="122" rx="15" fill="#FDF2F8" stroke="#FBCFE8"/>
+  <text x="570" y="276" fill="#831843" font-family="Arial,sans-serif" font-size="12" font-weight="700">Support, at your pace</text>
+  <text x="570" y="299" fill="#786B88" font-family="Arial,sans-serif" font-size="10">Explore grounding prompts</text><text x="570" y="316" fill="#786B88" font-family="Arial,sans-serif" font-size="10">or reach a support person.</text>
+  <rect x="570" y="331" width="126" height="25" rx="12" fill="#BE185D"/><text x="590" y="348" fill="#fff" font-family="Arial,sans-serif" font-size="10" font-weight="700">Browse support tools</text>
+</svg>
