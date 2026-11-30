@@ -1,4 +1,5 @@
 import { Component, useEffect, useRef, useState, type FocusEventHandler, type FormEvent, type MouseEventHandler, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   Activity,
@@ -32,20 +33,20 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { api, ApiError, clearAuthToken, getAuthToken } from './lib/api'
+import { api, ApiError, API_BASE_URL, clearAuthToken, getAuthToken } from './lib/api'
 import { LiveOtpModal, useBackendAuth } from './components/AuthLive'
 import { useWorkspaceLive } from './components/BackendIntegration'
 import { AdminDashboard } from './components/AdminDashboard'
 
-const WHATSAPP_ONLY = '7030207682'
+const WHATSAPP_ONLY = '7030257682'
 const COMPANY_EMAIL = 'asvatech4@gmail.com'
 const COMPANY_GITHUB = 'https://github.com/asvatech4'
 const COMPANY_INSTAGRAM = 'https://www.instagram.com/asva.tech?bqrl=MXIweHZyNnRrdWZicw=='
 const COMPANY_SLACK = 'https://join.slack.com/t/asvatech/shared_invite/zt-4ibs76tzl-v0l_lhBdT7SxTnG5MklzwA'
 const OFFICIAL_CHANNELS = {
   email: `mailto:${COMPANY_EMAIL}`,
-  whatsapp: 'https://wa.me/917030207682',
-  whatsappLabel: '7030207682',
+  whatsapp: 'https://wa.me/917030257682',
+  whatsappLabel: '7030257682',
   instagram: COMPANY_INSTAGRAM,
   linkedin: '/404',
   github: COMPANY_GITHUB,
@@ -69,7 +70,7 @@ function OfficialSocialLinks({ className = '' }: { className?: string }) {
     { key: 'instagram', label: 'Instagram', href: OFFICIAL_CHANNELS.instagram },
     { key: 'linkedin', label: 'LinkedIn', href: OFFICIAL_CHANNELS.linkedin },
     { key: 'github', label: 'GitHub', href: OFFICIAL_CHANNELS.github },
-    { key: 'whatsapp', label: `WhatsApp only: ${OFFICIAL_CHANNELS.whatsappLabel}`, href: OFFICIAL_CHANNELS.whatsapp },
+    { key: 'whatsapp', label: 'WhatsApp', href: OFFICIAL_CHANNELS.whatsapp },
     { key: 'facebook', label: 'Facebook', href: OFFICIAL_CHANNELS.facebook },
     { key: 'slack', label: 'Slack', href: OFFICIAL_CHANNELS.slack },
   ]
@@ -189,7 +190,7 @@ function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleThe
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `shrink-0 whitespace-nowrap text-xs font-bold transition 2xl:text-sm ${isActive ? 'text-[#be185d]' : 'text-slate-700 hover:text-blue-700'}`
+                `site-nav-link shrink-0 whitespace-nowrap text-xs font-bold transition 2xl:text-sm ${isActive ? 'active' : ''}`
               }
             >
               {item.label}
@@ -205,14 +206,15 @@ function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleThe
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="icon-button grid shrink-0 place-items-center rounded-lg border border-slate-200 xl:hidden"
+          className="menu-toggle icon-button grid shrink-0 place-items-center rounded-lg border xl:hidden"
           aria-label="Toggle menu"
+          aria-expanded={open}
         >
           {open ? <X size={18} /> : <Menu size={18} />}
         </button>
       </div>
       {open && (
-        <div className="max-w-full overflow-x-clip border-t border-blue-100 bg-[#F3F8FF]/95 px-5 py-4 backdrop-blur xl:hidden">
+        <div className="mobile-nav-drawer max-w-full overflow-x-clip border-t px-5 py-4 backdrop-blur xl:hidden">
           <div className="flex flex-col gap-3">
             {nav.map((item) => (
               <NavLink
@@ -220,14 +222,14 @@ function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleThe
                 to={item.to}
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  `text-sm font-bold ${isActive ? 'text-[#be185d]' : 'text-slate-700'}`
+                  `site-nav-link block min-h-11 rounded-lg px-3 py-2 text-sm font-bold ${isActive ? 'active' : ''}`
                 }
               >
                 {item.label}
               </NavLink>
             ))}
           </div>
-          <div className="mt-4 flex gap-2">
+          <div className="mobile-nav-actions mt-4 flex gap-2">
             <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
             <Link onClick={() => setOpen(false)} to="/contact" className="btn-primary flex-1">
               Get Started
@@ -248,9 +250,6 @@ function Footer() {
           <p className="mt-4 text-sm leading-6 text-slate-600">
             Software design and development for teams building useful products and tools.
           </p>
-          <a href={OFFICIAL_CHANNELS.whatsapp} className="mt-2 inline-block text-xs font-bold text-[#be185d]">
-            WhatsApp only: {WHATSAPP_ONLY}
-          </a>
         </div>
         <div>
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">Company</h3>
@@ -483,11 +482,11 @@ function CaseDrawer({ study, close }: { study: (typeof studies)[number]; close: 
     }
   }, [close])
 
-  return (
-    <div className="asva-modal-backdrop fixed inset-0 z-50 flex justify-end bg-slate-950/60" onMouseDown={(event) => {
+  return createPortal(
+    <div className="asva-modal-backdrop fixed inset-0 z-50 bg-slate-950/60" onMouseDown={(event) => {
       if (event.target === event.currentTarget) close()
     }}>
-      <aside ref={drawerRef} role="dialog" aria-modal="true" aria-labelledby="case-drawer-title" onMouseDown={(e) => e.stopPropagation()} className="asva-modal-pop h-full w-full max-w-md overflow-y-auto bg-white p-7 shadow-2xl">
+      <aside ref={drawerRef} role="dialog" aria-modal="true" aria-labelledby="case-drawer-title" onMouseDown={(e) => e.stopPropagation()} className="asva-modal-container asva-modal-pop card p-7 shadow-2xl">
         <button type="button" data-drawer-close onClick={close} className="icon-button ml-auto grid place-items-center rounded-full border text-slate-600 hover:bg-slate-50" aria-label="Close case study">
           <X size={18} />
         </button>
@@ -507,7 +506,8 @@ function CaseDrawer({ study, close }: { study: (typeof studies)[number]; close: 
           Request a Proposal
         </Link>
       </aside>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -633,7 +633,7 @@ function About() {
           </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="responsive-card-grid grid gap-5">
           {[
             { title: 'Direct communication', copy: 'Discuss requirements and progress with the people doing the work.', icon: Users },
             { title: 'Defined scope', copy: 'Agree on deliverables and review points before implementation.', icon: CheckCircle2 },
@@ -935,14 +935,14 @@ function SolutionCard({
         <div key={focus} className="asva-focus-panel mt-3 min-h-32 rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50/80 to-pink-50/80 p-4">
           {focus === 'problem' ? (
             <>
-              <p className="text-xs font-black uppercase tracking-wide text-[#9D174D]">Problem &amp; approach</p>
+              <p className="focus-panel-label text-xs font-black uppercase tracking-wide text-[#9D174D]">Problem &amp; approach</p>
               <p className="mt-2 text-xs leading-5 text-slate-700">{segment.problem}</p>
               <p className="mt-2 text-xs leading-5 text-slate-600">{segment.solution}</p>
             </>
           ) : (
             <>
-              <p className="text-xs font-black uppercase tracking-wide text-[#9D174D]">Execution flow</p>
-              <ol className="mt-2 list-inside list-decimal space-y-1.5 text-xs leading-5 text-slate-700">
+              <p className="focus-panel-label text-xs font-black uppercase tracking-wide text-[#9D174D]">Execution flow</p>
+              <ol className="execution-steps mt-2 space-y-1.5 text-xs leading-5 text-slate-700">
                 {segment.execution.map((step) => <li key={step}>{step}</li>)}
               </ol>
             </>
@@ -975,7 +975,7 @@ function Solutions() {
         copy="These are starting points for a conversation. We shape the solution around your process, users, and technical constraints."
       />
       <section className="asva-section-reveal mx-auto max-w-7xl px-5 py-14">
-        <div ref={gridRef} className={`focus-card-group grid gap-5 sm:grid-cols-2 lg:grid-cols-4 ${activeCard !== null ? 'has-focused-card' : ''}`}>
+        <div ref={gridRef} className={`focus-card-group responsive-card-grid grid gap-5 ${activeCard !== null ? 'has-focused-card' : ''}`}>
           {solutionSegments.map((segment, index) => (
             <SolutionCard
               key={segment.title}
@@ -1076,7 +1076,7 @@ function CaseStudies() {
         copy="A selection of engineering work and prototypes across web, cloud, mobile, and applied data systems."
       />
       <section className="asva-section-reveal mx-auto max-w-7xl px-5 py-14">
-        <div ref={gridRef} className={`focus-card-group grid gap-5 md:grid-cols-2 lg:grid-cols-3 ${selected || activeStudy ? 'has-focused-card' : ''}`}>
+        <div ref={gridRef} className={`focus-card-group responsive-card-grid grid gap-5 ${selected || activeStudy ? 'has-focused-card' : ''}`}>
           {studies.map((study) => {
             const Icon = study.icon
             return (
@@ -1257,14 +1257,14 @@ function TeamProfileModal({ founder, close }: { founder: (typeof team)[number]; 
     }
   }, [close])
 
-  return (
+  return createPortal(
     <div
       className="asva-modal-backdrop fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/65 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) close()
       }}
     >
-      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="team-profile-name" className="asva-modal-pop card relative w-full max-w-lg overflow-hidden">
+      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="team-profile-name" className="asva-modal-container asva-modal-container--compact asva-modal-pop card relative min-w-0">
         <div className="founder-profile-header relative border-b border-sky-100 bg-gradient-to-r from-[#EFF6FF] via-[#F0F9FF] to-[#FDF2F8] px-6 pb-8 pt-7 text-slate-900">
           <button type="button" data-modal-close onClick={close} className="absolute right-4 top-4 grid h-12 w-12 place-items-center rounded-full border border-blue-100 bg-white text-slate-600 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600" aria-label="Close profile">
             <X size={18} />
@@ -1276,17 +1276,18 @@ function TeamProfileModal({ founder, close }: { founder: (typeof team)[number]; 
         <div className="p-6">
           <h3 className="text-xs font-black uppercase tracking-wide text-[#9D174D]">Core engineering focus</h3>
           <p className="mt-2 text-sm leading-6 text-slate-700">{founder.focus}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a href={founder.linkedin} target="_blank" rel="noreferrer" className="btn-primary !py-2 text-sm">
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <a href={founder.linkedin} target="_blank" rel="noreferrer" className="btn-primary flex min-w-0 items-center justify-center gap-2 !py-2 text-sm">
               LinkedIn <ExternalLink size={14} />
             </a>
-            <a href={founder.github} target="_blank" rel="noreferrer" className="btn-outline !py-2 text-sm">
+            <a href={founder.github} target="_blank" rel="noreferrer" className="btn-outline flex min-w-0 items-center justify-center gap-2 !py-2 text-sm">
               GitHub <ExternalLink size={14} />
             </a>
           </div>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -1315,6 +1316,7 @@ function Contact() {
   const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [formErr, setFormErr] = useState<string | null>(null)
+  const [showContactFallback, setShowContactFallback] = useState(false)
   const [description, setDescription] = useState('')
   const [referenceCode, setReferenceCode] = useState<string | null>(null)
   const idempotency = useRef<{ key: string; payload: string } | null>(null)
@@ -1329,6 +1331,7 @@ function Contact() {
     e.preventDefault()
     const form = e.currentTarget
     setFormErr(null)
+    setShowContactFallback(false)
     setScopeError(null)
     setScopePreview(null)
     setSubmitting(true)
@@ -1367,14 +1370,25 @@ function Contact() {
           whatsapp_only: toSafeString(sc.whatsapp_only),
         })
       } catch (err) {
-        setScopeError(err instanceof Error ? err.message : 'Scope suggestions are unavailable right now.')
+        setScopeError(err instanceof TypeError || (err instanceof ApiError && err.status >= 500)
+          ? 'Scope suggestions are unavailable right now.'
+          : err instanceof Error ? err.message : 'Scope suggestions are unavailable right now.')
       }
       setSent(true)
       idempotency.current = null
       form.reset()
       setDescription('')
     } catch (err) {
-      setFormErr(err instanceof Error ? err.message : 'Failed to submit proposal')
+      const message = err instanceof Error ? err.message : ''
+      const networkUnavailable = !API_BASE_URL
+        || (err instanceof ApiError && (err.status === 0 || err.status >= 500))
+      const safeMessage = /failed to fetch/i.test(message)
+        ? 'We could not submit your inquiry. Please try again.'
+        : message || 'We could not submit your inquiry. Please try again.'
+      setShowContactFallback(networkUnavailable)
+      setFormErr(networkUnavailable
+        ? 'Online submission is temporarily unavailable. Please contact us directly:'
+        : safeMessage)
     } finally {
       setSubmitting(false)
     }
@@ -1465,8 +1479,6 @@ function Contact() {
                     <label htmlFor="proposal-brief" className="mb-1.5 block text-xs font-bold text-slate-700">Project Description</label>
                     <textarea
                       id="proposal-brief"
-                      required
-                      minLength={20}
                       className="input min-h-28"
                       name="description"
                       placeholder="Describe the goals, key requirements, and anything else we should know."
@@ -1475,7 +1487,17 @@ function Contact() {
                     />
                   </div>
                 </fieldset>
-                {formErr && <p role="alert" className="asva-pop-in text-xs font-bold text-red-600">{formErr}</p>}
+                {formErr && (
+                  <div role="alert" className="asva-pop-in rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-bold text-red-700">
+                    <p>{formErr}</p>
+                    {showContactFallback && (
+                      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        <a className="underline" href={OFFICIAL_CHANNELS.whatsapp} target="_blank" rel="noreferrer">WhatsApp: {WHATSAPP_ONLY}</a>
+                        <a className="underline" href={OFFICIAL_CHANNELS.email}>Email: {COMPANY_EMAIL}</a>
+                      </p>
+                    )}
+                  </div>
+                )}
                 <button disabled={submitting} className="btn-primary w-full" type="submit">
                   {submitting ? 'Submitting Proposal…' : <>Submit Proposal <ArrowRight className="action-arrow" size={16} /></>}
                 </button>
