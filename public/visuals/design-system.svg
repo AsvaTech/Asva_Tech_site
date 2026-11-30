@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" fill="none">
+  <rect width="800" height="420" rx="28" fill="#F4F7FC"/>
+  <rect x="34" y="27" width="732" height="366" rx="18" fill="#fff" stroke="#DCE6F5" stroke-width="2"/>
+  <rect x="34" y="27" width="166" height="366" rx="18" fill="#FBFAFF"/>
+  <path d="M200 27v366" stroke="#E9E5F0" stroke-width="2"/>
+  <circle cx="66" cy="60" r="15" fill="#1D4ED8"/><path d="M59 60h14m-7-7v14" stroke="#fff" stroke-width="2"/><text x="91" y="65" fill="#0F172A" font-family="Arial,sans-serif" font-size="14" font-weight="700">Studio Kit</text>
+  <rect x="53" y="96" width="128" height="32" rx="9" fill="#EDE9FE"/><text x="70" y="117" fill="#5B21B6" font-family="Arial,sans-serif" font-size="10" font-weight="700">Foundations</text><text x="70" y="157" fill="#64748B" font-family="Arial,sans-serif" font-size="10">Components</text><text x="70" y="192" fill="#64748B" font-family="Arial,sans-serif" font-size="10">Patterns</text><text x="70" y="227" fill="#64748B" font-family="Arial,sans-serif" font-size="10">Accessibility</text>
+  <text x="229" y="62" fill="#64748B" font-family="Arial,sans-serif" font-size="10">DESIGN SYSTEM / FOUNDATIONS</text><text x="229" y="91" fill="#0F172A" font-family="Arial,sans-serif" font-size="21" font-weight="700">A clear, reusable visual language</text>
+  <text x="229" y="127" fill="#475569" font-family="Arial,sans-serif" font-size="11" font-weight="700">COLOR TOKENS</text>
+  <rect x="229" y="139" width="100" height="61" rx="10" fill="#1D4ED8"/><text x="240" y="178" fill="#fff" font-family="Arial,sans-serif" font-size="9" font-weight="700">Primary blue</text>
+  <rect x="339" y="139" width="100" height="61" rx="10" fill="#0284C7"/><text x="350" y="178" fill="#fff" font-family="Arial,sans-serif" font-size="9" font-weight="700">Signal cyan</text>
+  <rect x="449" y="139" width="100" height="61" rx="10" fill="#DB2777"/><text x="460" y="178" fill="#fff" font-family="Arial,sans-serif" font-size="9" font-weight="700">Accent magenta</text>
+  <rect x="559" y="139" width="100" height="61" rx="10" fill="#0F172A"/><text x="570" y="178" fill="#fff" font-family="Arial,sans-serif" font-size="9" font-weight="700">Ink</text>
+  <rect x="669" y="139" width="68" height="61" rx="10" fill="#F1F5F9" stroke="#E2E8F0"/><text x="678" y="178" fill="#475569" font-family="Arial,sans-serif" font-size="9" font-weight="700">Surface</text>
+  <text x="229" y="231" fill="#475569" font-family="Arial,sans-serif" font-size="11" font-weight="700">COMPONENT PREVIEW</text>
+  <rect x="229" y="244" width="310" height="121" rx="13" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="248" y="269" fill="#0F172A" font-family="Arial,sans-serif" font-size="14" font-weight="700">Project status</text><text x="248" y="289" fill="#64748B" font-family="Arial,sans-serif" font-size="10">Reusable card, spacing, and typography</text>
+  <rect x="248" y="311" width="91" height="31" rx="10" fill="#1D4ED8"/><text x="267" y="331" fill="#fff" font-family="Arial,sans-serif" font-size="10" font-weight="700">Primary action</text>
+  <rect x="350" y="311" width="91" height="31" rx="10" fill="#fff" stroke="#CBD5E1"/><text x="369" y="331" fill="#334155" font-family="Arial,sans-serif" font-size="10" font-weight="700">Secondary</text>
+  <rect x="555" y="244" width="183" height="121" rx="13" fill="#fff" stroke="#E2E8F0"/><text x="574" y="269" fill="#475569" font-family="Arial,sans-serif" font-size="10" font-weight="700">TYPE SCALE</text><text x="574" y="301" fill="#0F172A" font-family="Arial,sans-serif" font-size="20" font-weight="700">Heading</text><text x="574" y="323" fill="#334155" font-family="Arial,sans-serif" font-size="12">Body text with clear</text><text x="574" y="340" fill="#334155" font-family="Arial,sans-serif" font-size="12">contrast and rhythm.</text>
+</svg>

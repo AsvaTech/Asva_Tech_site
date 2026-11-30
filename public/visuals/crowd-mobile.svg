@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" fill="none">
+  <rect width="800" height="420" rx="28" fill="#F4F7FC"/>
+  <rect x="296" y="16" width="208" height="388" rx="32" fill="#101827"/>
+  <rect x="307" y="31" width="186" height="358" rx="24" fill="#fff"/>
+  <rect x="369" y="39" width="72" height="10" rx="5" fill="#101827"/>
+  <text x="324" y="78" fill="#0F172A" font-family="Arial,sans-serif" font-size="16" font-weight="700">Loop</text><circle cx="466" cy="72" r="13" fill="#EFF6FF"/><path d="M462 72h8m-4-4v8" stroke="#1D4ED8" stroke-width="1.5"/>
+  <rect x="321" y="91" width="158" height="35" rx="17" fill="#F1F5F9"/><circle cx="339" cy="108" r="9" fill="#DB2777"/><text x="355" y="112" fill="#64748B" font-family="Arial,sans-serif" font-size="9">What are you exploring?</text>
+  <text x="322" y="150" fill="#334155" font-family="Arial,sans-serif" font-size="11" font-weight="700">Your community</text>
+  <circle cx="341" cy="173" r="15" fill="#DBEAFE"/><circle cx="380" cy="173" r="15" fill="#FCE7F3"/><circle cx="419" cy="173" r="15" fill="#E0F2FE"/><circle cx="458" cy="173" r="15" fill="#EDE9FE"/><circle cx="341" cy="173" r="6" fill="#1D4ED8"/><path d="M374 178c4-10 10-10 13 0m-9-10h.1m6 0h.1" stroke="#BE185D" stroke-width="2" stroke-linecap="round"/><circle cx="419" cy="170" r="6" fill="#0284C7"/><path d="M451 173h14m-7-7v14" stroke="#7C3AED" stroke-width="2"/><text x="326" y="198" fill="#64748B" font-family="Arial,sans-serif" font-size="8">You   Maya   Lee   Sam</text>
+  <rect x="321" y="210" width="158" height="114" rx="12" fill="#fff" stroke="#E2E8F0"/>
+  <circle cx="340" cy="230" r="10" fill="#E0F2FE"/><text x="357" y="228" fill="#334155" font-family="Arial,sans-serif" font-size="9" font-weight="700">Maya R.</text><text x="357" y="240" fill="#94A3B8" font-family="Arial,sans-serif" font-size="7">Design community · 2h</text>
+  <rect x="332" y="250" width="136" height="45" rx="8" fill="#EFF6FF"/><path d="M346 281v-15h14v15m7-8h13m7 8v-21h14v21m6-10h13m7 10v-14h14v14" stroke="#1D4ED8" stroke-width="2" stroke-linecap="round"/><text x="333" y="312" fill="#475569" font-family="Arial,sans-serif" font-size="8">Sharing a workspace refresh ✨</text>
+  <rect x="321" y="333" width="158" height="38" rx="12" fill="#fff" stroke="#E2E8F0"/><circle cx="340" cy="352" r="10" fill="#FCE7F3"/><text x="357" y="349" fill="#334155" font-family="Arial,sans-serif" font-size="9" font-weight="700">Sam K.</text><text x="357" y="361" fill="#94A3B8" font-family="Arial,sans-serif" font-size="7">Mobile makers · New post</text>
+  <rect x="333" y="378" width="156" height="4" rx="2" fill="#CBD5E1"/>
+  <rect x="65" y="81" width="177" height="78" rx="14" fill="#fff" stroke="#DCE6F5"/><text x="84" y="108" fill="#0F172A" font-family="Arial,sans-serif" font-size="12" font-weight="700">Interest-led feed</text><text x="84" y="130" fill="#64748B" font-family="Arial,sans-serif" font-size="10">Discover updates from</text><text x="84" y="145" fill="#64748B" font-family="Arial,sans-serif" font-size="10">the groups you follow.</text>
+  <rect x="557" y="255" width="177" height="78" rx="14" fill="#fff" stroke="#DCE6F5"/><text x="576" y="282" fill="#0F172A" font-family="Arial,sans-serif" font-size="12" font-weight="700">Shared client state</text><text x="576" y="304" fill="#64748B" font-family="Arial,sans-serif" font-size="10">Saved interests and alerts</text><text x="576" y="319" fill="#64748B" font-family="Arial,sans-serif" font-size="10">stay in sync as you browse.</text>
+</svg>

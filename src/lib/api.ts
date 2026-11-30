@@ -1,0 +1,259 @@
+﻿const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) || "http://127.0.0.1:8000";
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function getAuthToken(): string | null {
+  return localStorage.getItem("asvatech_token");
+}
+
+export function setAuthToken(token: string) {
+  localStorage.setItem("asvatech_token", token);
+}
+
+export function clearAuthToken() {
+  localStorage.removeItem("asvatech_token");
+}
+
+function responseMessage(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (!Array.isArray(value)) return "";
+  return value
+    .filter((item): item is string | number | boolean => (
+      typeof item === "string" || typeof item === "number" || typeof item === "boolean"
+    ))
+    .map(String)
+    .join(", ");
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(`${BASE_URL}${path}`, { ...init, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = responseMessage(data?.detail) || responseMessage(data?.message);
+    throw new ApiError(message || `Request failed (${res.status})`, res.status);
+  }
+  return data as T;
+}
+
+export type InquiryPayload = {
+  name: string;
+  email: string;
+  phone: string;
+  project_type: string;
+  timeline: string;
+  description: string;
+};
+
+export type Inquiry = InquiryPayload & {
+  id: string;
+  reference_code: string;
+  status: "New" | "Approved" | "Accepted" | "Rejected" | "Converted";
+  budget_range?: string;
+  owner_founder?: string | null;
+  alert_status?: { email?: string; whatsapp?: string };
+  created_at: string;
+};
+
+export type AdminProject = {
+  id: string;
+  name: string;
+  client_name: string;
+  status: "Beginning" | "In Progress" | "Completed";
+  owner_founder: string;
+  start_date: string;
+  target_end_date: string;
+  agreed_amount: number;
+  received_amount: number;
+  pending_amount: number;
+  payments: Array<{
+    id: string;
+    amount: number;
+    date: string;
+    mode: string;
+    note: string;
+    founder: string;
+  }>;
+};
+
+export type AdminTeamMember = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+};
+
+export type AdminOverview = {
+  counts: { beginning: number; in_progress: number; completed: number };
+  overdue: AdminProject[];
+  financials: { agreed: number; received: number; pending: number };
+};
+
+type ClientPortalEntry = {
+  id?: string | number;
+  name?: string;
+  title?: string;
+  status?: string;
+  description?: string;
+  service_category?: string;
+  created_at?: string;
+};
+
+export const api = {
+  health: () => request<{ status: string; service: string }>("/health"),
+  register: (payload: { full_name: string; email: string; password: string; workspace?: string }) =>
+    request<{ message: string; email: string; dev_otp?: string }>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  verifyOtp: (payload: { email: string; otp: string; purpose?: string }) =>
+    request<{ access_token: string; user: Record<string, unknown> }>("/api/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  login: (payload: { email: string; password: string }) =>
+    request<{
+      access_token?: string;
+      requires_otp?: boolean;
+      message?: string;
+      dev_otp?: string;
+      user?: Record<string, unknown>;
+    }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  forgotPassword: (payload: { email: string }) =>
+    request<{ message: string; dev_otp?: string }>("/api/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  resetPassword: (payload: { email: string; otp: string; new_password: string }) =>
+    request<{ message: string }>("/api/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  me: () => request<{ user: Record<string, unknown>; whatsapp_only: string }>("/api/auth/me"),
+  workspaceOverview: () =>
+    request<{
+      authenticated: boolean;
+      user: string;
+      workspace: string;
+      whatsapp_only: string;
+      stats: { active_projects: number; avg_progress_pct: number; founders_count: number };
+      projects: Array<{ id: number; name: string; owner: string; progress: number; status: string }>;
+      activity: string[];
+    }>("/api/workspace/overview"),
+  clientPortal: () =>
+    request<{
+      has_selected_project: boolean;
+      user?: { name?: string; full_name?: string; email?: string };
+      workspace?: string;
+      projects?: ClientPortalEntry[];
+      selected_projects?: ClientPortalEntry[];
+      submitted_projects?: ClientPortalEntry[];
+      proposals?: ClientPortalEntry[];
+      selected_proposals?: ClientPortalEntry[];
+      submitted_proposals?: ClientPortalEntry[];
+      selected_project?: ClientPortalEntry | null;
+    }>("/api/client/portal"),
+  createProposal: (payload: {
+    name: string;
+    email: string;
+    phone: string;
+    service_category: string;
+    budget_range: string;
+    brief: string;
+  }) =>
+    request<{ id: number; status: string }>("/api/proposals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  createInquiry: (payload: InquiryPayload, idempotencyKey: string) =>
+    request<{ id: string; reference_code: string; status: Inquiry["status"] }>("/api/inquiries", {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify(payload),
+    }),
+  adminOverview: () => request<AdminOverview>("/api/admin/overview"),
+  adminInquiries: () => request<{ inquiries: Inquiry[] }>("/api/admin/inquiries"),
+  updateInquiry: (id: string, payload: Partial<Pick<Inquiry, "status" | "owner_founder">>) =>
+    request<Inquiry>(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  logInquiryFollowUp: (id: string, payload: { channel: "call" | "message"; note: string }) =>
+    request<{ id: string }>(`/api/admin/inquiries/${encodeURIComponent(id)}/follow-ups`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  retryInquiryAlert: (id: string, channel: "email" | "whatsapp") =>
+    request<{ status: string }>(`/api/admin/inquiries/${encodeURIComponent(id)}/alerts/${channel}/retry`, {
+      method: "POST",
+    }),
+  convertInquiry: (id: string, payload: { start_date: string; target_end_date: string; owner_founder: string }) =>
+    request<AdminProject>(`/api/admin/inquiries/${encodeURIComponent(id)}/convert`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  adminProjects: () => request<{ projects: AdminProject[] }>("/api/admin/projects"),
+  createAdminProject: (payload: Partial<AdminProject>) =>
+    request<AdminProject>("/api/admin/projects", { method: "POST", body: JSON.stringify(payload) }),
+  updateAdminProject: (id: string, payload: Partial<AdminProject>) =>
+    request<AdminProject>(`/api/admin/projects/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminProject: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  addProjectPayment: (id: string, payload: Omit<AdminProject["payments"][number], "id">) =>
+    request<AdminProject>(`/api/admin/projects/${encodeURIComponent(id)}/payments`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  adminTeam: () => request<{ members: AdminTeamMember[] }>("/api/admin/team"),
+  createAdminTeamMember: (payload: Omit<AdminTeamMember, "id">) =>
+    request<AdminTeamMember>("/api/admin/team", { method: "POST", body: JSON.stringify(payload) }),
+  updateAdminTeamMember: (id: string, payload: Partial<AdminTeamMember>) =>
+    request<AdminTeamMember>(`/api/admin/team/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminTeamMember: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admin/team/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  updateAdminProfile: (payload: { name: string }) =>
+    request<{ user: Record<string, unknown> }>("/api/admin/settings/profile", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  adminAuditLogs: () => request<{ logs: Array<{ id: string; action: string; actor: string; created_at: string }> }>("/api/admin/audit-logs"),
+  scopeProposal: (payload: { service_category: string; budget_range?: string; brief: string }) =>
+    request<{
+      estimated_timeline: string;
+      recommended_stack: string[];
+      execution_phases: string[];
+      whatsapp_only: string;
+    }>("/api/ai/scope-proposal", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  askAi: (question: string) =>
+    request<{ answer: string; [key: string]: unknown }>("/api/ai/ask", {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    }),
+};
