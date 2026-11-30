@@ -1,4 +1,4 @@
-﻿const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) || "http://127.0.0.1:8000";
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   readonly status: number;
@@ -26,10 +26,16 @@ function responseMessage(value: unknown): string {
   if (typeof value === "string") return value;
   if (!Array.isArray(value)) return "";
   return value
-    .filter((item): item is string | number | boolean => (
-      typeof item === "string" || typeof item === "number" || typeof item === "boolean"
-    ))
-    .map(String)
+    .map((item) => {
+      if (typeof item === "string" || typeof item === "number" || typeof item === "boolean") {
+        return String(item);
+      }
+      if (item && typeof item === "object" && "msg" in item && typeof item.msg === "string") {
+        return item.msg;
+      }
+      return "";
+    })
+    .filter(Boolean)
     .join(", ");
 }
 
@@ -42,7 +48,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (token && !headers.Authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(`${BASE_URL}${path}`, { ...init, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new ApiError("The API server could not be reached.", 0);
+    }
+    throw error;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const message = responseMessage(data?.detail) || responseMessage(data?.message);
@@ -183,12 +197,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  createInquiry: (payload: InquiryPayload, idempotencyKey: string) =>
-    request<{ id: string; reference_code: string; status: Inquiry["status"] }>("/api/inquiries", {
+  createInquiry: (payload: InquiryPayload, idempotencyKey: string) => {
+    if (!API_BASE_URL) {
+      throw new ApiError("Inquiry service is not configured.", 0);
+    }
+    return request<{ id: string; reference_code: string; status: Inquiry["status"] }>("/api/inquiries", {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
       body: JSON.stringify(payload),
-    }),
+    });
+  },
   adminOverview: () => request<AdminOverview>("/api/admin/overview"),
   adminInquiries: () => request<{ inquiries: Inquiry[] }>("/api/admin/inquiries"),
   updateInquiry: (id: string, payload: Partial<Pick<Inquiry, "status" | "owner_founder">>) =>

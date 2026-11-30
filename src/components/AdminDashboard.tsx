@@ -77,11 +77,20 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
 
   useEffect(() => {
     if (activeTab === "inquiries") {
-      void Promise.all([load("inquiries"), load("team")]);
+      void Promise.all([load("inquiries"), load("team"), load("overview")]);
     } else if (activeTab !== "overview" && activeTab !== "settings") {
       void load(activeTab);
     }
   }, [activeTab]);
+
+  const refreshCurrentTab = () => {
+    const modules: ModuleKey[] = activeTab === "overview"
+      ? ["overview", "inquiries"]
+      : activeTab === "inquiries"
+        ? ["inquiries", "team", "overview"]
+        : [activeTab];
+    void Promise.all(modules.map(load));
+  };
 
   const run = async (key: ModuleKey, action: () => Promise<unknown>, reload: ModuleKey[] = [key]) => {
     setStatus(key, { state: "loading" });
@@ -120,7 +129,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
               {tab.label}
             </button>
           ))}
-          <button type="button" disabled={activeTab === "settings"} onClick={() => activeTab !== "settings" && void load(activeTab)} className="btn-outline ml-auto" aria-label="Refresh current module">
+          <button type="button" disabled={activeTab === "settings"} onClick={() => activeTab !== "settings" && refreshCurrentTab()} className="btn-outline ml-auto" aria-label="Refresh current module">
             <RefreshCw size={16} /> Refresh
           </button>
         </div>
@@ -161,7 +170,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
           </section>
         )}
 
-        {activeTab === "inquiries" && <InquiryQueue inquiries={inquiries} members={members} refresh={() => { void Promise.all([load("team"), load("inquiries")]); }} run={run} />}
+        {activeTab === "inquiries" && <InquiryQueue inquiries={inquiries} members={members} refresh={refreshCurrentTab} run={run} />}
         {activeTab === "projects" && <ProjectsModule projects={projects} members={members} run={run} />}
         {activeTab === "team" && <TeamModule members={members} run={run} />}
         {activeTab === "settings" && <SettingsModule founderName={founderName} run={run} />}
@@ -191,7 +200,15 @@ function InquiryQueue({ inquiries, members, refresh, run }: {
       {inquiries.map((item) => (
         <article key={item.id} className="card p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><p className="font-mono text-xs font-black text-[#BE185D]">{item.reference_code}</p><h2 className="mt-1 font-black">{item.name} · {item.project_type}</h2><p className="text-sm text-slate-600">{item.email} · {item.phone}</p><p className="mt-2 text-sm text-slate-700">{item.description}</p><p className="mt-1 text-xs text-slate-500">{item.budget_range ? `${item.budget_range} · ` : ""}{item.timeline}</p></div>
+            <div>
+              <p className="font-mono text-xs font-black text-[#BE185D]">{item.reference_code}</p>
+              <h2 className="mt-1 font-black">{item.name} · {item.project_type}</h2>
+              <p className="text-sm text-slate-600">{item.email} · {item.phone}</p>
+              <p className="mt-2 text-sm text-slate-700">{item.description || "No description provided."}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {item.budget_range ? `${item.budget_range} · ` : ""}{item.timeline} · {new Date(item.created_at).toLocaleString()}
+              </p>
+            </div>
             <span className={`rounded-full px-3 py-1 text-xs font-bold ${inquiryStatusClass(item.status)}`}>{item.status}</span>
           </div>
           <div className="mt-4 grid gap-3 border-t border-blue-100 pt-4 md:grid-cols-2">

@@ -46,7 +46,7 @@ flowchart TD
     AuthState[Auth state<br/>localStorage asvatech_token<br/>and asvatech_admin_email]
     AdminState[Admin module state<br/>idle/loading/success/error]
     Api[Typed API client<br/>src\lib\api.ts<br/>JSON fetch + ApiError]
-    Base[Configured API base URL<br/>VITE_API_URL or<br/>http://127.0.0.1:8000]
+    Base[Configured API base URL<br/>VITE_API_URL, trailing slashes removed]
     Backend[Backend API<br/>not included in this repository]
 
     Browser --> Entry --> Main --> App --> Routes
@@ -252,8 +252,8 @@ The public header/footer are omitted on the standalone auth/admin/workspace/port
 
 ### Transport, tokens, and error handling
 
-- API base URL: `import.meta.env.VITE_API_URL`, falling back to `http://127.0.0.1:8000`.
-- No `.env*` file was present at documentation time. Deployment must set `VITE_API_URL` at build time when the default is unsuitable.
+- API base URL: `(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "")`; there is no hard-coded localhost fallback. Deployment should set `VITE_API_URL` at build time to the backend origin.
+- Inquiry submission posts to `${API_BASE_URL}/api/inquiries`. If the base URL is missing or the inquiry service is unreachable, the contact form provides direct WhatsApp and email options rather than exposing a raw fetch error.
 - The request helper uses `fetch`, sends `Content-Type: application/json`, JSON-serializes method payloads, and attaches the stored token from `localStorage` key `asvatech_token` as a bearer authorization header when available.
 - Non-2xx responses are represented as `ApiError` with the HTTP `status`. The helper tries to parse JSON and extracts a string `detail`/`message`, or a comma-separated array of string/number/boolean items. It does not stringify object entries from validation arrays. If no supported message is present, the user-facing message falls back to `Request failed (<status>)`.
 - There is no shared retry/timeout mechanism in the API helper. The admin UI can retry module loads and inquiry-alert retries; other retries are implemented in page controls where present.
