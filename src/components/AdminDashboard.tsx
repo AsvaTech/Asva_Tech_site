@@ -29,6 +29,35 @@ const tabs: Array<{ key: ModuleKey; label: string }> = [
   { key: "audit", label: "Audit Logs" },
 ];
 
+const defaultFounders: AdminTeamMember[] = [
+  { id: "abhayp.asvatech@gmail.com", name: "Abhay Rajesh Patle", email: "abhayp.asvatech@gmail.com", role: "Founder" },
+  { id: "shubham.asvatech@gmail.com", name: "Shubham Sharnagate", email: "shubham.asvatech@gmail.com", role: "Founder" },
+  { id: "mraniketpatil64@gmail.com", name: "Aniket Patil", email: "mraniketpatil64@gmail.com", role: "Founder" },
+  { id: "vedant.asvatech@gmail.com", name: "Vedant S. Kharabe", email: "vedant.asvatech@gmail.com", role: "Founder" },
+];
+
+function mergeFounderOptions(members: AdminTeamMember[]): AdminTeamMember[] {
+  const options = [...defaultFounders];
+  const normalize = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  for (const member of members) {
+    const index = options.findIndex((founder) => (
+      normalize(founder.email) === normalize(member.email || "")
+      || normalize(founder.name) === normalize(member.name)
+    ));
+    if (index >= 0) {
+      options[index] = {
+        ...options[index],
+        id: member.id || options[index].id,
+        role: member.role || options[index].role,
+      };
+    } else {
+      options.push(member);
+    }
+  }
+  return options;
+}
+
 function messageOf(error: unknown) {
   return error instanceof Error ? error.message : "The request could not be completed.";
 }
@@ -62,35 +91,22 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
     try {
       if (key === "overview") {
         const response = await api.adminOverview();
-        if (!response?.counts || !response.financials || !Array.isArray(response.overdue)) {
-          throw new Error("The server returned an incomplete dashboard summary.");
-        }
         setOverview(response);
       }
       if (key === "inquiries") {
         const response = await api.adminInquiries();
-        if (!Array.isArray(response.inquiries)) throw new Error("The server returned an invalid inquiries list.");
-        if (response.inquiries.some((inquiry) => !/^ASVA-[A-Z0-9]{4}$/.test(inquiry.reference_code))) {
-          throw new Error("The server returned an inquiry without a valid ASVA reference ID.");
-        }
         setInquiries(response.inquiries);
       }
       if (key === "projects") {
         const response = await api.adminProjects();
-        if (!Array.isArray(response.projects)) throw new Error("The server returned an invalid projects list.");
-        if (response.projects.some((project) => !Array.isArray(project.payments))) {
-          throw new Error("The server returned a project without its payment ledger.");
-        }
         setProjects(response.projects);
       }
       if (key === "team") {
         const response = await api.adminTeam();
-        if (!Array.isArray(response.members)) throw new Error("The server returned an invalid team list.");
         setMembers(response.members);
       }
       if (key === "audit") {
         const response = await api.adminAuditLogs();
-        if (!Array.isArray(response.logs)) throw new Error("The server returned an invalid audit log.");
         setAuditLogs(response.logs);
       }
       setStatus(key, { state: "success" });
@@ -106,6 +122,8 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
   useEffect(() => {
     if (activeTab === "inquiries") {
       void Promise.all([load("inquiries"), load("team"), load("overview")]);
+    } else if (activeTab === "projects") {
+      void Promise.all([load("projects"), load("team")]);
     } else if (activeTab !== "overview" && activeTab !== "settings") {
       void load(activeTab);
     }
@@ -116,6 +134,8 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
       ? ["overview", "inquiries"]
       : activeTab === "inquiries"
         ? ["inquiries", "team", "overview"]
+        : activeTab === "projects"
+          ? ["projects", "team"]
         : [activeTab];
     void Promise.all(modules.map(load));
   };
@@ -192,7 +212,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
               </article>
               <article className="card p-6">
                 <h2 className="flex items-center gap-2 font-black"><ShieldCheck size={18} className="text-[#BE185D]" /> Overdue projects</h2>
-                {overview?.overdue.length ? <ul className="mt-4 space-y-2">{overview.overdue.map((project) => <li key={project.id} className="rounded-lg border border-pink-100 bg-pink-50/60 p-3 text-sm"><b>{project.name}</b><span className="block text-slate-600">Target end: {project.target_end_date}</span></li>)}</ul> : <p className="mt-3 text-sm text-slate-600">{overview ? "No overdue projects." : "Summary is not available yet."}</p>}
+                {overview?.overdue.length ? <ul className="mt-4 space-y-2">{overview.overdue.map((project) => <li key={project.id ?? project.name} className="rounded-lg border border-pink-100 bg-pink-50/60 p-3 text-sm"><b>{project.name}</b>{project.target_end_date && <span className="block text-slate-600">Target end: {project.target_end_date}</span>}</li>)}</ul> : <p className="mt-3 text-sm text-slate-600">{overview ? "No overdue projects." : "Summary is not available yet."}</p>}
               </article>
             </div>
           </section>
@@ -223,6 +243,7 @@ function InquiryQueue({ inquiries, members, refresh, run, loaded }: {
 }) {
   const [followUps, setFollowUps] = useState<Record<string, string>>({});
   const [convertDates, setConvertDates] = useState<Record<string, { start_date: string; target_end_date: string }>>({});
+  const founderOptions = mergeFounderOptions(members);
   return (
     <section className="mt-6 space-y-4">
       {!inquiries.length && loaded && <p className="card p-6 text-sm text-slate-600">No inquiries are available yet.</p>}
@@ -243,7 +264,7 @@ function InquiryQueue({ inquiries, members, refresh, run, loaded }: {
           <div className="mt-4 grid gap-3 border-t border-blue-100 pt-4 md:grid-cols-2">
             <label className="text-xs font-bold text-slate-600">Assign founder
               <select className="input mt-1" value={item.owner_founder ?? ""} onChange={(event) => void run("inquiries", () => api.updateInquiry(item.id, { owner_founder: event.target.value || null }), ["inquiries"])}>
-                <option value="">Unassigned</option>{members.map((member) => <option key={member.id} value={member.name}>{member.name}</option>)}
+                <option value="">Unassigned</option>{founderOptions.map((member) => <option key={member.id} value={member.name}>{member.name} ({member.email})</option>)}
               </select>
             </label>
             <label className="text-xs font-bold text-slate-600">Inquiry status
@@ -286,13 +307,14 @@ function ProjectsModule({ projects, members, run, loaded }: {
   const [projectDrafts, setProjectDrafts] = useState<Record<string, Pick<AdminProject, "name" | "client_name" | "owner_founder" | "start_date" | "target_end_date" | "status" | "agreed_amount">>>({});
   const [payments, setPayments] = useState<Record<string, { amount: number; date: string; mode: string; note: string; founder: string }>>({});
   const reload = ["projects", "overview"] as ModuleKey[];
+  const founderOptions = mergeFounderOptions(members);
   return (
     <section className="mt-6 space-y-4">
       <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.createAdminProject(newProject), reload); }}>
         <h2 className="md:col-span-3 font-black">Create project</h2>
         <input className="input" required placeholder="Project name" value={newProject.name} onChange={(event) => setNewProject({ ...newProject, name: event.target.value })} />
         <input className="input" required placeholder="Client name" value={newProject.client_name} onChange={(event) => setNewProject({ ...newProject, client_name: event.target.value })} />
-        <select className="input" required value={newProject.owner_founder} onChange={(event) => setNewProject({ ...newProject, owner_founder: event.target.value })}><option value="">Assign founder</option>{members.map((member) => <option key={member.id}>{member.name}</option>)}</select>
+        <select className="input" required value={newProject.owner_founder} onChange={(event) => setNewProject({ ...newProject, owner_founder: event.target.value })}><option value="">Assign founder</option>{founderOptions.map((member) => <option key={member.id} value={member.name}>{member.name} ({member.email})</option>)}</select>
         <select className="input" value={newProject.status} onChange={(event) => setNewProject({ ...newProject, status: event.target.value as AdminProject["status"] })}>{["Beginning", "In Progress", "Completed"].map((status) => <option key={status}>{status}</option>)}</select>
         <input className="input" required type="date" aria-label="Project start date" value={newProject.start_date} onChange={(event) => setNewProject({ ...newProject, start_date: event.target.value })} />
         <input className="input" required type="date" aria-label="Project target end date" value={newProject.target_end_date} onChange={(event) => setNewProject({ ...newProject, target_end_date: event.target.value })} />
@@ -327,7 +349,7 @@ function ProjectsModule({ projects, members, run, loaded }: {
           <form className="grid gap-3 border-b border-blue-100 pb-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.updateAdminProject(project.id, draft), reload); }}>
             <label className="text-xs font-bold">Project name<input className="input mt-1" required value={draft.name} onChange={(event) => updateDraft({ name: event.target.value })} /></label>
             <label className="text-xs font-bold">Client name<input className="input mt-1" required value={draft.client_name} onChange={(event) => updateDraft({ client_name: event.target.value })} /></label>
-            <label className="text-xs font-bold">Owner founder<select className="input mt-1" required value={draft.owner_founder} onChange={(event) => updateDraft({ owner_founder: event.target.value })}><option value="">Assign founder</option>{members.map((member) => <option key={member.id}>{member.name}</option>)}</select></label>
+            <label className="text-xs font-bold">Owner founder<select className="input mt-1" required value={draft.owner_founder} onChange={(event) => updateDraft({ owner_founder: event.target.value })}><option value="">Assign founder</option>{founderOptions.map((member) => <option key={member.id} value={member.name}>{member.name} ({member.email})</option>)}</select></label>
             <label className="text-xs font-bold">Lifecycle<select className="input mt-1" value={draft.status} onChange={(event) => updateDraft({ status: event.target.value as AdminProject["status"] })}>{["Beginning", "In Progress", "Completed"].map((status) => <option key={status}>{status}</option>)}</select></label>
             <label className="text-xs font-bold">Start date<input className="input mt-1" required type="date" value={draft.start_date} onChange={(event) => updateDraft({ start_date: event.target.value })} /></label>
             <label className="text-xs font-bold">Target end date<input className="input mt-1" required type="date" value={draft.target_end_date} onChange={(event) => updateDraft({ target_end_date: event.target.value })} /></label>
@@ -339,7 +361,7 @@ function ProjectsModule({ projects, members, run, loaded }: {
               <input className="input" required type="number" min="0.01" step="0.01" placeholder="Amount" value={payment.amount || ""} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, amount: Number(event.target.value) } })} />
               <input className="input" required type="date" aria-label="Payment date" value={payment.date} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, date: event.target.value } })} />
               <select className="input" value={payment.mode} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, mode: event.target.value } })}><option>Bank transfer</option><option>Cash</option><option>UPI</option><option>Other</option></select>
-              <select className="input" required value={payment.founder} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, founder: event.target.value } })}><option value="">Founder</option>{members.map((member) => <option key={member.id}>{member.name}</option>)}</select>
+              <select className="input" required value={payment.founder} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, founder: event.target.value } })}><option value="">Founder</option>{founderOptions.map((member) => <option key={member.id} value={member.name}>{member.name} ({member.email})</option>)}</select>
               <input className="input" placeholder="Note" value={payment.note} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, note: event.target.value } })} />
               <button className="btn-primary sm:col-span-2 lg:col-span-5" type="submit">Record payment</button>
             </form>

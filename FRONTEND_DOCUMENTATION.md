@@ -252,6 +252,7 @@ The public header/footer are omitted on the standalone auth/admin/workspace/port
 
 ### Transport, tokens, and error handling
 
+- Admin overview, inquiry, project, team, and audit-log responses accept direct arrays or common wrappers (`items`, `data`, and endpoint-specific collection keys). The overview parser accepts common snake/camel-case aliases, defaults absent or null totals to zero, treats overdue project lists as optional, and rejects non-object summary payloads. Founder assignment options always include the four canonical co-founders; selections continue submitting founder names.
 - API base URL: trimmed `VITE_API_URL` with trailing slashes removed, falling back to `https://asvatech-backend.onrender.com` when the variable is blank or unset.
 - Inquiry submission posts to `${API_BASE_URL}/api/inquiries`. After automatic retries for transient failures, the contact and founder sign-in screens show a clear service-start/retry message; the contact form also provides direct WhatsApp and email options.
 - The request helper uses `fetch`, sends `Content-Type: application/json`, JSON-serializes method payloads, and attaches the stored token from `localStorage` key `asvatech_token` as a bearer authorization header when available.
