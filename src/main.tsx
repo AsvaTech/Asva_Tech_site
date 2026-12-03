@@ -4,7 +4,13 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
 
-createRoot(document.getElementById('app')!).render(
+const appElement = document.getElementById('app')
+
+if (!appElement) {
+  throw new Error('The application root element "#app" was not found.')
+}
+
+createRoot(appElement).render(
   <StrictMode>
     <BrowserRouter>
       <App />

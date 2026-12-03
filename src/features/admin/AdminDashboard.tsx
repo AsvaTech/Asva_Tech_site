@@ -6,7 +6,7 @@ import {
   type AdminProject,
   type AdminTeamMember,
   type Inquiry,
-} from "../lib/api";
+} from "../../services/api";
 
 type ModuleKey = "overview" | "inquiries" | "projects" | "team" | "settings" | "audit";
 type ModuleStatus = { state: "idle" | "loading" | "success" | "error"; message?: string };

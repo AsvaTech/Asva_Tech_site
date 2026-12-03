@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check, ShieldCheck, X } from "lucide-react";
-import { api, ApiError, setAuthToken } from "../lib/api";
+import { api, ApiError, setAuthToken } from "../../services/api";
 
 export function useBackendAuth(onAuthenticated: (email: string) => void) {
   const [loading, setLoading] = useState(false);

@@ -1,7 +1,6 @@
-const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
-export const API_BASE_URL = (
-  configuredApiUrl || "https://asvatech-backend.onrender.com"
-).replace(/\/+$/, "");
+import { API_BASE_URL } from "../config/env";
+
+export { API_BASE_URL };
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const TOTAL_REQUEST_TIMEOUT_MS = 45_000;
@@ -52,17 +51,21 @@ function responseMessage(value: unknown): string {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new ApiError("API URL is not configured. Set VITE_API_URL in your .env file.", 0);
+  }
+
   const token = getAuthToken();
   const method = (init?.method ?? "GET").toUpperCase();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(init?.headers as Record<string, string> | undefined),
-  };
-  if (token && !headers.Authorization) {
-    headers.Authorization = `Bearer ${token}`;
+  const headers = new Headers(init?.headers);
+  if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
   }
   const retrySafe = method === "GET"
-    || Boolean(headers["Idempotency-Key"])
+    || headers.has("Idempotency-Key")
     || path === "/api/auth/login";
   const deadline = Date.now() + TOTAL_REQUEST_TIMEOUT_MS;
   let lastError: ApiError | null = null;
@@ -78,9 +81,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, signal: controller.signal });
       window.clearTimeout(timeout);
-      const data = await res.json().catch(() => ({}));
+      const responseText = await res.text();
+      let data: unknown = null;
+      if (responseText.trim()) {
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          throw new ApiError("The server returned an invalid response.", res.status);
+        }
+      } else if (res.ok) {
+        throw new ApiError("The server returned an empty response.", res.status);
+      }
       if (!res.ok) {
-        const message = responseMessage(data?.detail) || responseMessage(data?.message);
+        const body = data && typeof data === "object" ? data as Record<string, unknown> : {};
+        const message = responseMessage(body.detail) || responseMessage(body.message);
         lastError = new ApiError(message || `Request failed (${res.status})`, res.status);
         if (!retrySafe || !RETRYABLE_STATUSES.has(res.status) || attempt === MAX_REQUEST_ATTEMPTS - 1) {
           throw lastError;
@@ -245,9 +259,6 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   createInquiry: (payload: InquiryPayload, idempotencyKey: string) => {
-    if (!API_BASE_URL) {
-      throw new ApiError("Inquiry service is not configured.", 0);
-    }
     return request<{ id: string; reference_code: string; status: Inquiry["status"] }>("/api/inquiries", {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
