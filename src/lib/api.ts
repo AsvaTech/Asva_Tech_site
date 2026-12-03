@@ -1,4 +1,16 @@
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+export const API_BASE_URL = (
+  configuredApiUrl || "https://asvatech-backend.onrender.com"
+).replace(/\/+$/, "");
+
+const REQUEST_TIMEOUT_MS = 20_000;
+const TOTAL_REQUEST_TIMEOUT_MS = 45_000;
+const MAX_REQUEST_ATTEMPTS = 3;
+const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
+
+function wait(milliseconds: number) {
+  return new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -41,6 +53,7 @@ function responseMessage(value: unknown): string {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAuthToken();
+  const method = (init?.method ?? "GET").toUpperCase();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(init?.headers as Record<string, string> | undefined),
@@ -48,21 +61,55 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (token && !headers.Authorization) {
     headers.Authorization = `Bearer ${token}`;
   }
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new ApiError("The API server could not be reached.", 0);
+  const retrySafe = method === "GET"
+    || Boolean(headers["Idempotency-Key"])
+    || path === "/api/auth/login";
+  const deadline = Date.now() + TOTAL_REQUEST_TIMEOUT_MS;
+  let lastError: ApiError | null = null;
+
+  for (let attempt = 0; attempt < MAX_REQUEST_ATTEMPTS && Date.now() < deadline; attempt += 1) {
+    const controller = new AbortController();
+    const remaining = deadline - Date.now();
+    const timeout = window.setTimeout(
+      () => controller.abort(),
+      Math.min(REQUEST_TIMEOUT_MS, remaining),
+    );
+
+    try {
+      const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, signal: controller.signal });
+      window.clearTimeout(timeout);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const message = responseMessage(data?.detail) || responseMessage(data?.message);
+        lastError = new ApiError(message || `Request failed (${res.status})`, res.status);
+        if (!retrySafe || !RETRYABLE_STATUSES.has(res.status) || attempt === MAX_REQUEST_ATTEMPTS - 1) {
+          throw lastError;
+        }
+      } else {
+        return data as T;
+      }
+    } catch (error) {
+      window.clearTimeout(timeout);
+      if (error === lastError) throw error;
+      if (error instanceof TypeError || controller.signal.aborted) {
+        lastError = new ApiError(
+          "The service is waking up or temporarily unavailable. We retried automatically—please try again in a moment.",
+          0,
+        );
+      } else {
+        throw error;
+      }
+      if (!retrySafe || attempt === MAX_REQUEST_ATTEMPTS - 1 || Date.now() >= deadline) {
+        throw lastError;
+      }
     }
-    throw error;
+
+    if (attempt < MAX_REQUEST_ATTEMPTS - 1 && Date.now() < deadline) {
+      await wait(1000 * (attempt + 1));
+    }
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const message = responseMessage(data?.detail) || responseMessage(data?.message);
-    throw new ApiError(message || `Request failed (${res.status})`, res.status);
-  }
-  return data as T;
+
+  throw lastError ?? new ApiError("The API request timed out. Please try again.", 0);
 }
 
 export type InquiryPayload = {

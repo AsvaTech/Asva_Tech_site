@@ -182,9 +182,9 @@ function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleThe
   const [open, setOpen] = useState(false)
   return (
     <header className="site-header sticky top-0 z-40 border-b border-blue-100/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 overflow-x-clip px-4 sm:px-5">
+      <div className="mx-auto flex h-[4.5rem] w-full max-w-7xl items-center justify-between gap-4 overflow-x-clip px-4 sm:px-5">
         <div className="shrink-0"><BrandLogo /></div>
-        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-3 xl:flex 2xl:gap-5">
+        <nav aria-label="Primary navigation" className="hidden min-w-0 flex-1 items-center justify-center gap-3 xl:flex 2xl:gap-5">
           {nav.map((item) => (
             <NavLink
               key={item.to}
@@ -214,7 +214,7 @@ function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleThe
         </button>
       </div>
       {open && (
-        <div className="mobile-nav-drawer max-w-full overflow-x-clip border-t px-5 py-4 backdrop-blur xl:hidden">
+        <nav aria-label="Mobile navigation" className="mobile-nav-drawer max-w-full overflow-x-clip border-t px-5 py-4 backdrop-blur xl:hidden">
           <div className="flex flex-col gap-3">
             {nav.map((item) => (
               <NavLink
@@ -235,7 +235,7 @@ function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onToggleThe
               Get Started
             </Link>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   )
@@ -311,8 +311,8 @@ function SectionTitle({ eyebrow, title, copy }: { eyebrow: string; title: string
 
 function PageHero({ eyebrow, title, copy }: { eyebrow: string; title: string; copy: string }) {
   return (
-    <AsvaSectionReveal className="page-hero border-b border-slate-200 bg-gradient-to-r from-[#F1F5F9] via-white to-[#FDF2F8] py-12">
-      <div className="mx-auto max-w-7xl px-5">
+    <AsvaSectionReveal className="page-hero border-b border-slate-200 bg-gradient-to-r from-[#EFF5FC] via-white to-[#ECFEFF] py-14 sm:py-16">
+      <div className="mx-auto max-w-7xl px-5 sm:px-6">
         <p className="section-label">{eyebrow}</p>
         <h1 className="mt-3 max-w-3xl font-black tracking-tight text-slate-900">{title}</h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-slate-600">{copy}</p>
@@ -533,7 +533,7 @@ function Home() {
   return (
     <Page className="page-home">
       <section className="asva-section-reveal mx-auto max-w-7xl px-5 pb-8 pt-10">
-        <div className="card grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
+        <div className="card grid gap-8 p-7 sm:p-9 lg:grid-cols-[1.25fr_0.75fr] lg:items-center">
           <div className="home-hero-copy">
             <h1 className="text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">
               Software built with a team that stays close to the work.
@@ -550,7 +550,7 @@ function Home() {
               </Link>
             </div>
           </div>
-          <div className="home-hero-panel rounded-2xl border border-sky-100 bg-gradient-to-br from-[#EFF6FF] via-white to-[#FDF2F8] p-6 text-slate-800 shadow-sm">
+          <div className="home-hero-panel rounded-2xl border border-sky-100 bg-gradient-to-br from-[#EFF6FF] via-white to-[#ECFEFF] p-6 text-slate-800 shadow-sm">
             <p className="text-xs font-bold uppercase tracking-wider text-blue-700">AsvaTech</p>
             <h2 className="mt-2 text-xl font-black">A small team, working directly with you.</h2>
             <p className="mt-2 text-sm text-slate-600">
@@ -1387,7 +1387,7 @@ function Contact() {
         : message || 'We could not submit your inquiry. Please try again.'
       setShowContactFallback(networkUnavailable)
       setFormErr(networkUnavailable
-        ? 'Online submission is temporarily unavailable. Please contact us directly:'
+        ? 'The service is waking up or temporarily unavailable. We retried automatically—please try again in a moment. If it continues, contact us directly:'
         : safeMessage)
     } finally {
       setSubmitting(false)
@@ -1412,9 +1412,9 @@ function Contact() {
                   </div>
                   <h2 className="mt-4 text-2xl font-black">Inquiry received</h2>
                   <p className="mt-2 text-sm text-slate-600">
-                    Thank you. Keep this reference code for follow-up:
+                    Thank you. Keep this inquiry reference ID for follow-up:
                   </p>
-                  <p className="mt-3 inline-flex rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 font-mono text-lg font-black tracking-wider text-blue-800">{referenceCode}</p>
+                  <p aria-label={`Inquiry reference ${referenceCode}`} className="mt-3 inline-flex rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 font-mono text-lg font-black tracking-wider text-blue-800">{referenceCode}</p>
                   {scopePreview && (
                     <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs text-slate-700">
                       {scopePreview.estimated_timeline && <p><b>Estimated Timeline:</b> {scopePreview.estimated_timeline}</p>}
@@ -1476,12 +1476,12 @@ function Contact() {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="proposal-brief" className="mb-1.5 block text-xs font-bold text-slate-700">Project Description</label>
+                    <label htmlFor="proposal-brief" className="mb-1.5 block text-xs font-bold text-slate-700">Project Description (Optional)</label>
                     <textarea
                       id="proposal-brief"
                       className="input min-h-28"
                       name="description"
-                      placeholder="Describe the goals, key requirements, and anything else we should know."
+                      placeholder="Optional: describe the goals, key requirements, and anything else we should know."
                       value={toSafeString(description)}
                       onChange={(event) => setDescription(event.target.value)}
                     />
@@ -1498,8 +1498,13 @@ function Contact() {
                     )}
                   </div>
                 )}
+                {submitting && (
+                  <p role="status" className="text-center text-sm font-semibold text-blue-700" aria-live="polite">
+                    Connecting to server… It may take up to 45 seconds while the service starts.
+                  </p>
+                )}
                 <button disabled={submitting} className="btn-primary w-full" type="submit">
-                  {submitting ? 'Submitting Proposal…' : <>Submit Proposal <ArrowRight className="action-arrow" size={16} /></>}
+                  {submitting ? 'Connecting to server…' : <>Submit Proposal <ArrowRight className="action-arrow" size={16} /></>}
                 </button>
               </form>
             )}
@@ -1729,8 +1734,13 @@ function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' | 'regis
                 {authNotice && <p className="asva-pop-in text-xs font-bold text-blue-700">{authNotice}</p>}
                 {authError && <p role="alert" className="asva-pop-in text-xs font-bold text-red-600">{authError}</p>}
                 {founderError && <p role="alert" className="asva-pop-in text-xs font-bold text-red-600">{founderError}</p>}
+                {loading && founderOnly && (
+                  <p role="status" className="text-sm font-semibold text-blue-700" aria-live="polite">
+                    Connecting to server… This can take up to 45 seconds while the service starts.
+                  </p>
+                )}
                 <button disabled={loading} aria-busy={loading} className="btn-primary w-full" type="submit">
-                  {loading ? 'Please wait…' : <>Sign In <ArrowRight className="action-arrow" size={16} /></>}
+                  {loading ? (founderOnly ? 'Connecting to server…' : 'Please wait…') : <>Sign In <ArrowRight className="action-arrow" size={16} /></>}
                 </button>
               </form>
 

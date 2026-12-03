@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check, ShieldCheck, X } from "lucide-react";
-import { api, setAuthToken } from "../lib/api";
+import { api, ApiError, setAuthToken } from "../lib/api";
 
 export function useBackendAuth(onAuthenticated: (email: string) => void) {
   const [loading, setLoading] = useState(false);
@@ -66,7 +66,13 @@ export function useBackendAuth(onAuthenticated: (email: string) => void) {
         }
       }
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : "Authentication failed");
+      setAuthError(
+        err instanceof ApiError && (err.status === 0 || err.status >= 500)
+          ? "The service is waking up or temporarily unavailable. We retried automatically—please try again in a moment."
+          : err instanceof Error
+            ? err.message
+            : "Authentication failed",
+      );
     } finally {
       setLoading(false);
     }

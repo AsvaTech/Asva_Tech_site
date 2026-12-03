@@ -60,11 +60,39 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
   const load = async (key: ModuleKey) => {
     setStatus(key, { state: "loading" });
     try {
-      if (key === "overview") setOverview(await api.adminOverview());
-      if (key === "inquiries") setInquiries((await api.adminInquiries()).inquiries);
-      if (key === "projects") setProjects((await api.adminProjects()).projects);
-      if (key === "team") setMembers((await api.adminTeam()).members);
-      if (key === "audit") setAuditLogs((await api.adminAuditLogs()).logs);
+      if (key === "overview") {
+        const response = await api.adminOverview();
+        if (!response?.counts || !response.financials || !Array.isArray(response.overdue)) {
+          throw new Error("The server returned an incomplete dashboard summary.");
+        }
+        setOverview(response);
+      }
+      if (key === "inquiries") {
+        const response = await api.adminInquiries();
+        if (!Array.isArray(response.inquiries)) throw new Error("The server returned an invalid inquiries list.");
+        if (response.inquiries.some((inquiry) => !/^ASVA-[A-Z0-9]{4}$/.test(inquiry.reference_code))) {
+          throw new Error("The server returned an inquiry without a valid ASVA reference ID.");
+        }
+        setInquiries(response.inquiries);
+      }
+      if (key === "projects") {
+        const response = await api.adminProjects();
+        if (!Array.isArray(response.projects)) throw new Error("The server returned an invalid projects list.");
+        if (response.projects.some((project) => !Array.isArray(project.payments))) {
+          throw new Error("The server returned a project without its payment ledger.");
+        }
+        setProjects(response.projects);
+      }
+      if (key === "team") {
+        const response = await api.adminTeam();
+        if (!Array.isArray(response.members)) throw new Error("The server returned an invalid team list.");
+        setMembers(response.members);
+      }
+      if (key === "audit") {
+        const response = await api.adminAuditLogs();
+        if (!Array.isArray(response.logs)) throw new Error("The server returned an invalid audit log.");
+        setAuditLogs(response.logs);
+      }
       setStatus(key, { state: "success" });
     } catch (error) {
       setStatus(key, { state: "error", message: messageOf(error) });
@@ -125,7 +153,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
           {tabs.map((tab) => (
             <button key={tab.key} type="button" role="tab" aria-selected={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-bold ${activeTab === tab.key ? "border-blue-700 bg-blue-700 text-white" : "border-blue-100 bg-white/80 text-slate-700 hover:bg-blue-50"}`}>
+                className={`min-h-11 shrink-0 rounded-xl border px-4 py-2 text-sm font-bold transition-colors ${activeTab === tab.key ? "border-blue-800 bg-[#163B70] text-white" : "border-slate-200 bg-white/90 text-slate-700 hover:border-blue-300 hover:bg-blue-50"}`}>
               {tab.label}
             </button>
           ))}
@@ -170,8 +198,8 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
           </section>
         )}
 
-        {activeTab === "inquiries" && <InquiryQueue inquiries={inquiries} members={members} refresh={refreshCurrentTab} run={run} />}
-        {activeTab === "projects" && <ProjectsModule projects={projects} members={members} run={run} />}
+        {activeTab === "inquiries" && <InquiryQueue inquiries={inquiries} members={members} refresh={refreshCurrentTab} run={run} loaded={statuses.inquiries.state === "success"} />}
+        {activeTab === "projects" && <ProjectsModule projects={projects} members={members} run={run} loaded={statuses.projects.state === "success"} />}
         {activeTab === "team" && <TeamModule members={members} run={run} />}
         {activeTab === "settings" && <SettingsModule founderName={founderName} run={run} />}
         {activeTab === "audit" && (
@@ -186,22 +214,23 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
   );
 }
 
-function InquiryQueue({ inquiries, members, refresh, run }: {
+function InquiryQueue({ inquiries, members, refresh, run, loaded }: {
   inquiries: Inquiry[];
   members: AdminTeamMember[];
   refresh: () => void;
   run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[]) => Promise<void>;
+  loaded: boolean;
 }) {
   const [followUps, setFollowUps] = useState<Record<string, string>>({});
   const [convertDates, setConvertDates] = useState<Record<string, { start_date: string; target_end_date: string }>>({});
   return (
     <section className="mt-6 space-y-4">
-      {!inquiries.length && <p className="card p-6 text-sm text-slate-600">No inquiries are available.</p>}
+      {!inquiries.length && loaded && <p className="card p-6 text-sm text-slate-600">No inquiries are available yet.</p>}
       {inquiries.map((item) => (
         <article key={item.id} className="card p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="font-mono text-xs font-black text-[#BE185D]">{item.reference_code}</p>
+              <p aria-label={`Inquiry reference ${item.reference_code || item.id}`} className="font-mono text-xs font-black text-blue-800">{item.reference_code || item.id}</p>
               <h2 className="mt-1 font-black">{item.name} · {item.project_type}</h2>
               <p className="text-sm text-slate-600">{item.email} · {item.phone}</p>
               <p className="mt-2 text-sm text-slate-700">{item.description || "No description provided."}</p>
@@ -247,10 +276,11 @@ function InquiryQueue({ inquiries, members, refresh, run }: {
   );
 }
 
-function ProjectsModule({ projects, members, run }: {
+function ProjectsModule({ projects, members, run, loaded }: {
   projects: AdminProject[];
   members: AdminTeamMember[];
   run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[]) => Promise<void>;
+  loaded: boolean;
 }) {
   const [newProject, setNewProject] = useState({ name: "", client_name: "", owner_founder: "", start_date: "", target_end_date: "", status: "Beginning" as AdminProject["status"], agreed_amount: 0 });
   const [projectDrafts, setProjectDrafts] = useState<Record<string, Pick<AdminProject, "name" | "client_name" | "owner_founder" | "start_date" | "target_end_date" | "status" | "agreed_amount">>>({});
@@ -269,6 +299,7 @@ function ProjectsModule({ projects, members, run }: {
         <input className="input" required min="0" type="number" aria-label="Agreed amount" value={newProject.agreed_amount} onChange={(event) => setNewProject({ ...newProject, agreed_amount: Number(event.target.value) })} />
         <button className="btn-primary md:col-span-3" type="submit">Create project</button>
       </form>
+      {!projects.length && loaded && <p className="card p-6 text-sm text-slate-600">No client projects have been saved yet.</p>}
       {projects.map((project) => {
         const initialDraft = {
           name: project.name,
@@ -286,6 +317,13 @@ function ProjectsModule({ projects, members, run }: {
         }));
         const payment = payments[project.id] ?? { amount: 0, date: "", mode: "Bank transfer", note: "", founder: project.owner_founder };
         return <article key={project.id} className="card p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-black text-slate-900">{project.name}</h2>
+              <p className="text-sm text-slate-600">{project.client_name} · {project.owner_founder}</p>
+            </div>
+            <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-900">{project.status}</span>
+          </div>
           <form className="grid gap-3 border-b border-blue-100 pb-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.updateAdminProject(project.id, draft), reload); }}>
             <label className="text-xs font-bold">Project name<input className="input mt-1" required value={draft.name} onChange={(event) => updateDraft({ name: event.target.value })} /></label>
             <label className="text-xs font-bold">Client name<input className="input mt-1" required value={draft.client_name} onChange={(event) => updateDraft({ client_name: event.target.value })} /></label>
@@ -305,7 +343,9 @@ function ProjectsModule({ projects, members, run }: {
               <input className="input" placeholder="Note" value={payment.note} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, note: event.target.value } })} />
               <button className="btn-primary sm:col-span-2 lg:col-span-5" type="submit">Record payment</button>
             </form>
-            {!!project.payments.length && <ul className="mt-3 divide-y divide-blue-100 text-sm">{project.payments.map((entry) => <li key={entry.id} className="py-2">{money(entry.amount)} · {entry.date} · {entry.mode} · {entry.founder} {entry.note && `· ${entry.note}`}</li>)}</ul>}
+            {project.payments.length > 0
+              ? <ul className="mt-3 divide-y divide-blue-100 text-sm">{project.payments.map((entry) => <li key={entry.id} className="py-2">{money(entry.amount)} · {entry.date} · {entry.mode} · {entry.founder} {entry.note && `· ${entry.note}`}</li>)}</ul>
+              : <p className="mt-3 text-sm text-slate-600">No payment entries recorded yet.</p>}
           </details>
           <button type="button" className="btn-outline mt-4 text-red-700" onClick={() => { if (window.confirm(`Delete ${project.name}?`)) void run("projects", () => api.deleteAdminProject(project.id), reload); }}>Delete project</button>
         </article>;

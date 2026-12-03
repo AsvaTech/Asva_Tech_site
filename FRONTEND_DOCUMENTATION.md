@@ -46,7 +46,7 @@ flowchart TD
     AuthState[Auth state<br/>localStorage asvatech_token<br/>and asvatech_admin_email]
     AdminState[Admin module state<br/>idle/loading/success/error]
     Api[Typed API client<br/>src\lib\api.ts<br/>JSON fetch + ApiError]
-    Base[Configured API base URL<br/>VITE_API_URL, trailing slashes removed]
+    Base[Configured API base URL<br/>trimmed VITE_API_URL or Render backend fallback]
     Backend[Backend API<br/>not included in this repository]
 
     Browser --> Entry --> Main --> App --> Routes
@@ -252,11 +252,11 @@ The public header/footer are omitted on the standalone auth/admin/workspace/port
 
 ### Transport, tokens, and error handling
 
-- API base URL: `(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "")`; there is no hard-coded localhost fallback. Deployment should set `VITE_API_URL` at build time to the backend origin.
-- Inquiry submission posts to `${API_BASE_URL}/api/inquiries`. If the base URL is missing or the inquiry service is unreachable, the contact form provides direct WhatsApp and email options rather than exposing a raw fetch error.
+- API base URL: trimmed `VITE_API_URL` with trailing slashes removed, falling back to `https://asvatech-backend.onrender.com` when the variable is blank or unset.
+- Inquiry submission posts to `${API_BASE_URL}/api/inquiries`. After automatic retries for transient failures, the contact and founder sign-in screens show a clear service-start/retry message; the contact form also provides direct WhatsApp and email options.
 - The request helper uses `fetch`, sends `Content-Type: application/json`, JSON-serializes method payloads, and attaches the stored token from `localStorage` key `asvatech_token` as a bearer authorization header when available.
-- Non-2xx responses are represented as `ApiError` with the HTTP `status`. The helper tries to parse JSON and extracts a string `detail`/`message`, or a comma-separated array of string/number/boolean items. It does not stringify object entries from validation arrays. If no supported message is present, the user-facing message falls back to `Request failed (<status>)`.
-- There is no shared retry/timeout mechanism in the API helper. The admin UI can retry module loads and inquiry-alert retries; other retries are implemented in page controls where present.
+- Requests have a 20-second per-attempt timeout and a 45-second total budget. Safe GETs, login requests, and idempotent submissions retry transient network/timeout and 408/429/5xx failures up to three attempts; non-idempotent writes are not retried.
+- Non-2xx responses are represented as `ApiError` with the HTTP `status`. The helper tries to parse JSON and extracts a string `detail`/`message`, or supported strings from validation arrays.
 - `401` and `403` are explicitly recognized by the `/admin` guard and render a founder-access message with Back to Home. A `401`/`403` from other API calls is otherwise handled by that page/module's generic error state; it does not automatically clear the token globally.
 - `422` has no dedicated field-error mapping. It is exposed as `ApiError.status`; unsupported object-shaped `detail` entries produce the generic status message rather than `[object Object]`.
 - Request and response types are TypeScript declarations/casts, not runtime schema validation. Backend response compatibility has not been verified from a backend implementation in this repository.
@@ -322,10 +322,10 @@ The public header/footer are omitted on the standalone auth/admin/workspace/port
 - Real logo rendering with an image-error text fallback, logo-based favicon/touch icon, and SEO/social metadata in `index.html`.
 - Four local founder portraits in the required display order, white portrait containers, profile modal, backdrop/Escape close, focus handling, and personal links inside the profile modal.
 - Official company links are centralized in `src\App.tsx`; the About page uses those links. LinkedIn points to `/404` pending a live URL. The footer displays `AsvaTech@ 2026`, `asvatech4@gmail.com`, WhatsApp, and social links.
-- Light/dark design tokens, persistent theme selection, responsive header/menu, ambient background, section reveals, card/service/solution/pipeline interactions, and reduced-motion CSS.
+- Light/dark navy/blue/cyan design tokens, persistent theme selection, responsive labeled navigation, low-motion ambient orbs/grid nodes, section reveals, card/service/solution/pipeline interactions, and reduced-motion CSS.
 - Domain-specific local SVG previews for case-study/service/solution cards, with a visual fallback when an image fails.
-- Inquiry form fields: Full Name, Work Email, WhatsApp number, Project Type, Preferred Timeline, and Project Description. It has no budget input, trims/sanitizes values, creates an idempotency key, and validates the displayed reference code.
-- Founder workspace and admin dashboard UI with module loading/error states, inquiry assignment/status/follow-up/alerts/conversion, project CRUD/lifecycle/payments, backend team CRUD, founder profile/password actions, and read-only audit display.
+- Inquiry form fields: Full Name, Work Email, WhatsApp number, Project Type, Preferred Timeline, and optional Project Description. It has no budget input, trims/sanitizes values, creates an idempotency key, and validates the displayed reference code.
+- Founder workspace and admin dashboard UI with module loading/error states, inquiry assignment/status/follow-up/alerts/conversion, project CRUD/lifecycle/payments, backend team CRUD, founder profile/password actions, and read-only audit display. Admin responses check expected collection shapes, inquiry reference IDs, and project payment ledgers before rendering.
 - Separate founder and non-founder route decisions based on verified `/api/auth/me` identity plus a frontend email allowlist.
 
 ### Guardrails and limitations visible in source
@@ -339,7 +339,7 @@ The public header/footer are omitted on the standalone auth/admin/workspace/port
 - The current inquiry UI uses `/api/inquiries`; the API client's `/api/proposals` method requires `budget_range` and has no current caller. Confirm whether the backend should retain this older proposal contract or remove/align it.
 - The static Team page is hardcoded in `src\App.tsx`; admin team CRUD operates on `/api/admin/team`. The code does not connect those records to the public founder-profile array.
 - `/api/health` and `/api/ai/ask` are declared in the API client but have no current UI call sites. `/api/auth/register` is available through auth hooks but has no reachable public registration route.
-- Frontend request/response types are not runtime-validated. Verify the payloads and status/error shapes against the deployed backend, especially nested `422` validation details, authorization responses, inquiry idempotency behavior, and the optional portal response aliases.
+- Most frontend request/response types are TypeScript declarations rather than runtime schemas. Admin checks selected response shapes and inquiry IDs before rendering; verify all payloads and status/error shapes against the deployed backend, especially nested `422` validation details, authorization responses, inquiry idempotency behavior, and optional portal response aliases.
 - API availability, email/WhatsApp alert delivery, OTP delivery, payment persistence, audit-log completeness, and server-side project/financial calculations are backend-dependent and unverified by this repository.
 - No automated test or lint command is declared in `package.json`; the documented build script runs TypeScript checking followed by Vite production bundling.
 
