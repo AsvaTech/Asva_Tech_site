@@ -175,9 +175,248 @@ export type AdminTeamMember = {
 
 export type AdminOverview = {
   counts: { beginning: number; in_progress: number; completed: number };
-  overdue: AdminProject[];
+  overdue: Array<{ id?: string | number; name: string; target_end_date?: string }>;
   financials: { agreed: number; received: number; pending: number };
 };
+
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizedKey(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function field(value: unknown, aliases: string[]): unknown {
+  if (!isRecord(value)) return undefined;
+  const keys = new Set(aliases.map(normalizedKey));
+  const entry = Object.entries(value).find(([key]) => keys.has(normalizedKey(key)));
+  return entry?.[1];
+}
+
+function nestedRecord(value: unknown, aliases: string[]): JsonRecord {
+  const nested = field(value, aliases);
+  return isRecord(nested) ? nested : {};
+}
+
+function unwrapObject(value: unknown, aliases: string[]): JsonRecord {
+  let current = value;
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (!isRecord(current)) break;
+    const wrapped = aliases
+      .map((alias) => field(current, [alias]))
+      .find(isRecord);
+    if (!wrapped) break;
+    current = wrapped;
+  }
+  return isRecord(current) ? current : {};
+}
+
+function collectionItems<T>(value: unknown, aliases: string[]): T[] {
+  const visited = new Set<unknown>();
+  const findItems = (current: unknown, depth: number): T[] | null => {
+    if (Array.isArray(current)) return current.filter(isRecord) as T[];
+    if (!isRecord(current) || depth >= 5 || visited.has(current)) return null;
+    visited.add(current);
+
+    const wrappers = [...aliases, "items", "results", "data"];
+    for (const wrapper of wrappers) {
+      const nested = field(current, [wrapper]);
+      if (Array.isArray(nested)) return nested.filter(isRecord) as T[];
+    }
+    for (const wrapper of wrappers) {
+      const nested = field(current, [wrapper]);
+      if (nested !== undefined && nested !== null) {
+        const items = findItems(nested, depth + 1);
+        if (items) return items;
+      }
+    }
+    return null;
+  };
+  return findItems(value, 0) ?? [];
+}
+
+function normalizeProjects(value: unknown): AdminProject[] {
+  return collectionItems<JsonRecord>(value, ["projects"]).map((project) => ({
+    ...project,
+    payments: collectionItems(project, [
+      "payments",
+      "payment_history",
+      "paymentHistory",
+      "payment_records",
+      "paymentRecords",
+      "ledger",
+    ]),
+  })) as AdminProject[];
+}
+
+function normalizeTeamMembers(value: unknown): AdminTeamMember[] {
+  return collectionItems<JsonRecord>(value, ["members", "team"]).flatMap((member, index) => {
+    const id = field(member, ["id", "member_id", "memberId", "email"]);
+    const name = field(member, ["name", "full_name", "fullName", "display_name", "displayName"]);
+    const email = field(member, ["email", "work_email", "workEmail"]);
+    const role = field(member, ["role", "title", "position"]);
+    if (typeof name !== "string" || !name.trim()) return [];
+    return [{
+      id: typeof id === "string" || typeof id === "number" ? String(id) : `team-member-${index}`,
+      name,
+      email: typeof email === "string" ? email : "",
+      role: typeof role === "string" ? role : "",
+    }];
+  });
+}
+
+function summaryNumber(value: unknown): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value.replace(/[₹,\s]/g, ""));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+function countValue(primary: unknown, fallback: unknown, aliases: string[]): number {
+  const value = field(primary, aliases) ?? field(fallback, aliases);
+  return summaryNumber(value);
+}
+
+function normalizeOverdue(value: unknown): AdminOverview["overdue"] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(isRecord)
+    .map((project) => {
+      const id = field(project, ["id", "project_id", "projectId"]);
+      const name = field(project, ["name", "project_name", "projectName", "title"]);
+      const targetEndDate = field(project, [
+        "target_end_date",
+        "targetEndDate",
+        "due_date",
+        "dueDate",
+        "deadline",
+      ]);
+      return {
+        ...(typeof id === "string" || typeof id === "number" ? { id } : {}),
+        name: typeof name === "string" && name.trim() ? name : "Unnamed project",
+        ...(typeof targetEndDate === "string" ? { target_end_date: targetEndDate } : {}),
+      };
+    });
+}
+
+export function parseAdminOverview(value: unknown): AdminOverview {
+  if (!isRecord(value)) {
+    throw new Error("The server returned an invalid dashboard summary.");
+  }
+
+  const summary = unwrapObject(value, ["summary", "data"]);
+  const counts = nestedRecord(summary, [
+    "counts",
+    "project_counts",
+    "projectCounts",
+    "stages",
+    "project_stages",
+    "projectStages",
+    "status_counts",
+    "statusCounts",
+    "projects_by_status",
+    "projectsByStatus",
+    "project_status_counts",
+    "projectStatusCounts",
+    "project_summary",
+    "projectSummary",
+  ]);
+  const financials = nestedRecord(summary, [
+    "financials",
+    "financial_summary",
+    "financialSummary",
+    "financial_overview",
+    "financialOverview",
+    "totals",
+    "finance",
+  ]);
+
+  return {
+    counts: {
+      beginning: countValue(counts, summary, [
+        "beginning",
+        "beginning_projects",
+        "beginningProjects",
+        "beginning_project_count",
+        "beginningProjectCount",
+        "beginning_count",
+        "beginningCount",
+        "total_beginning",
+        "totalBeginning",
+        "projects_beginning",
+        "projectsBeginning",
+      ]),
+      in_progress: countValue(counts, summary, [
+        "in_progress",
+        "inProgress",
+        "in_progress_projects",
+        "inProgressProjects",
+        "in_progress_project_count",
+        "inProgressProjectCount",
+        "in_progress_count",
+        "inProgressCount",
+        "total_in_progress",
+        "totalInProgress",
+        "projects_in_progress",
+        "projectsInProgress",
+      ]),
+      completed: countValue(counts, summary, [
+        "completed",
+        "completed_projects",
+        "completedProjects",
+        "completed_project_count",
+        "completedProjectCount",
+        "completed_count",
+        "completedCount",
+        "total_completed",
+        "totalCompleted",
+        "projects_completed",
+        "projectsCompleted",
+      ]),
+    },
+    financials: {
+      agreed: summaryNumber(field(financials, [
+        "agreed",
+        "agreed_amount",
+        "agreedAmount",
+        "total_agreed",
+        "totalAgreed",
+        "total_agreed_amount",
+        "totalAgreedAmount",
+      ]) ?? field(summary, ["agreed", "agreed_amount", "agreedAmount", "total_agreed", "totalAgreed"])),
+      received: summaryNumber(field(financials, [
+        "received",
+        "received_amount",
+        "receivedAmount",
+        "total_received",
+        "totalReceived",
+        "total_received_amount",
+        "totalReceivedAmount",
+      ]) ?? field(summary, ["received", "received_amount", "receivedAmount", "total_received", "totalReceived"])),
+      pending: summaryNumber(field(financials, [
+        "pending",
+        "pending_amount",
+        "pendingAmount",
+        "total_pending",
+        "totalPending",
+        "total_pending_amount",
+        "totalPendingAmount",
+      ]) ?? field(summary, ["pending", "pending_amount", "pendingAmount", "total_pending", "totalPending"])),
+    },
+    overdue: normalizeOverdue(field(summary, [
+      "overdue",
+      "overdue_projects",
+      "overdueProjects",
+      "overdue_project_list",
+      "overdueProjectList",
+    ]) ?? field(counts, ["overdue", "overdue_projects", "overdueProjects"])),
+  };
+}
 
 type ClientPortalEntry = {
   id?: string | number;
@@ -265,8 +504,13 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
-  adminOverview: () => request<AdminOverview>("/api/admin/overview"),
-  adminInquiries: () => request<{ inquiries: Inquiry[] }>("/api/admin/inquiries"),
+  adminOverview: async () => parseAdminOverview(await request<unknown>("/api/admin/overview")),
+  adminInquiries: async () => ({
+    inquiries: collectionItems<Inquiry>(
+      await request<unknown>("/api/admin/inquiries"),
+      ["inquiries"],
+    ),
+  }),
   updateInquiry: (id: string, payload: Partial<Pick<Inquiry, "status" | "owner_founder">>) =>
     request<Inquiry>(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
       method: "PATCH",
@@ -286,7 +530,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  adminProjects: () => request<{ projects: AdminProject[] }>("/api/admin/projects"),
+  adminProjects: async () => ({
+    projects: normalizeProjects(await request<unknown>("/api/admin/projects")),
+  }),
   createAdminProject: (payload: Partial<AdminProject>) =>
     request<AdminProject>("/api/admin/projects", { method: "POST", body: JSON.stringify(payload) }),
   updateAdminProject: (id: string, payload: Partial<AdminProject>) =>
@@ -301,7 +547,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  adminTeam: () => request<{ members: AdminTeamMember[] }>("/api/admin/team"),
+  adminTeam: async () => ({
+    members: normalizeTeamMembers(await request<unknown>("/api/admin/team")),
+  }),
   createAdminTeamMember: (payload: Omit<AdminTeamMember, "id">) =>
     request<AdminTeamMember>("/api/admin/team", { method: "POST", body: JSON.stringify(payload) }),
   updateAdminTeamMember: (id: string, payload: Partial<AdminTeamMember>) =>
@@ -316,7 +564,17 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
-  adminAuditLogs: () => request<{ logs: Array<{ id: string; action: string; actor: string; created_at: string }> }>("/api/admin/audit-logs"),
+  adminAuditLogs: async () => ({
+    logs: collectionItems<{
+      id: string;
+      action: string;
+      actor: string;
+      created_at: string;
+    }>(
+      await request<unknown>("/api/admin/audit-logs"),
+      ["logs", "audit_logs", "auditLogs"],
+    ),
+  }),
   scopeProposal: (payload: { service_category: string; budget_range?: string; brief: string }) =>
     request<{
       estimated_timeline: string;
