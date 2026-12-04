@@ -135,10 +135,13 @@ export type InquiryPayload = {
   description: string;
 };
 
+export const INQUIRY_STATUSES = ["New", "Approved", "Accepted", "Rejected", "Converted"] as const;
+export type InquiryStatus = (typeof INQUIRY_STATUSES)[number];
+
 export type Inquiry = InquiryPayload & {
   id: string;
   reference_code: string;
-  status: "New" | "Approved" | "Accepted" | "Rejected" | "Converted";
+  status: InquiryStatus;
   budget_range?: string;
   owner_founder?: string | null;
   alert_status?: { email?: string; whatsapp?: string };
@@ -177,6 +180,13 @@ export type AdminOverview = {
   counts: { beginning: number; in_progress: number; completed: number };
   overdue: Array<{ id?: string | number; name: string; target_end_date?: string }>;
   financials: { agreed: number; received: number; pending: number };
+};
+
+export type AdminAuditLog = {
+  id: string;
+  action: string;
+  actor: string;
+  created_at: string;
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -252,6 +262,20 @@ function normalizeProjects(value: unknown): AdminProject[] {
   })) as AdminProject[];
 }
 
+function cleanFounderEmail(value: string): string {
+  const displayEmail = value.match(/\(([^()]*)\)\s*$/)?.[1];
+  const email = (displayEmail || value).trim().toLowerCase();
+  if (!email.includes("@")) {
+    throw new Error("Select a founder with a valid email address.");
+  }
+  return email;
+}
+
+function cleanProjectPayload(payload: Partial<AdminProject>): Partial<AdminProject> {
+  if (payload.owner_founder === undefined) return payload;
+  return { ...payload, owner_founder: cleanFounderEmail(payload.owner_founder) };
+}
+
 function normalizeTeamMembers(value: unknown): AdminTeamMember[] {
   return collectionItems<JsonRecord>(value, ["members", "team"]).flatMap((member, index) => {
     const id = field(member, ["id", "member_id", "memberId", "email"]);
@@ -265,6 +289,42 @@ function normalizeTeamMembers(value: unknown): AdminTeamMember[] {
       email: typeof email === "string" ? email : "",
       role: typeof role === "string" ? role : "",
     }];
+  });
+}
+
+function normalizeAuditLogs(value: unknown): AdminAuditLog[] {
+  return collectionItems<JsonRecord>(value, ["logs", "audit_logs", "auditLogs"]).map((entry, index) => {
+    const id = field(entry, ["id", "log_id", "logId"]);
+    const action = field(entry, ["action", "event", "description", "activity"]);
+    const actorAliases = [
+      "actor",
+      "actor_name",
+      "actorName",
+      "user_email",
+      "userEmail",
+      "founder_name",
+      "founderName",
+      "performed_by",
+      "performedBy",
+    ];
+    const actor = actorAliases
+      .map((alias) => field(entry, [alias]))
+      .find((candidate): candidate is string => typeof candidate === "string" && Boolean(candidate.trim()));
+    const timestampAliases = ["created_at", "timestamp", "createdAt", "date", "time"];
+    const parsedTimestamp = timestampAliases
+      .map((alias) => field(entry, [alias]))
+      .filter((candidate): candidate is string | number => typeof candidate === "string" || typeof candidate === "number")
+      .map((candidate) => new Date(candidate))
+      .find((candidate) => Number.isFinite(candidate.getTime()));
+
+    return {
+      id: typeof id === "string" || typeof id === "number" ? String(id) : `audit-${index}`,
+      action: typeof action === "string" && action.trim() ? action : "Activity recorded",
+      actor: actor ?? "System",
+      created_at: parsedTimestamp
+        ? parsedTimestamp.toISOString()
+        : new Date().toISOString(),
+    };
   });
 }
 
@@ -511,11 +571,27 @@ export const api = {
       ["inquiries"],
     ),
   }),
-  updateInquiry: (id: string, payload: Partial<Pick<Inquiry, "status" | "owner_founder">>) =>
-    request<Inquiry>(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
+  updateInquiry: (id: string, payload: Partial<Pick<Inquiry, "status" | "owner_founder">>) => {
+    const cleanPayload: Partial<Pick<Inquiry, "status" | "owner_founder">> = {};
+    if (payload.status !== undefined) {
+      if (!INQUIRY_STATUSES.includes(payload.status)) {
+        throw new Error("Unsupported inquiry status.");
+      }
+      cleanPayload.status = payload.status;
+    }
+    if (payload.owner_founder === null) {
+      cleanPayload.owner_founder = null;
+    } else if (typeof payload.owner_founder === "string" && payload.owner_founder.trim()) {
+      cleanPayload.owner_founder = cleanFounderEmail(payload.owner_founder);
+    }
+    if (!Object.keys(cleanPayload).length) {
+      throw new Error("Set an inquiry status or founder before saving.");
+    }
+    return request<Inquiry>(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
       method: "PATCH",
-      body: JSON.stringify(payload),
-    }),
+      body: JSON.stringify(cleanPayload),
+    });
+  },
   logInquiryFollowUp: (id: string, payload: { channel: "call" | "message"; note: string }) =>
     request<{ id: string }>(`/api/admin/inquiries/${encodeURIComponent(id)}/follow-ups`, {
       method: "POST",
@@ -525,27 +601,38 @@ export const api = {
     request<{ status: string }>(`/api/admin/inquiries/${encodeURIComponent(id)}/alerts/${channel}/retry`, {
       method: "POST",
     }),
-  convertInquiry: (id: string, payload: { start_date: string; target_end_date: string; owner_founder: string }) =>
-    request<AdminProject>(`/api/admin/inquiries/${encodeURIComponent(id)}/convert`, {
+  convertInquiry: (id: string, payload: { start_date: string; target_end_date: string; owner_founder?: string | null }) => {
+    const cleanPayload: { start_date: string; target_end_date: string; owner_founder?: string } = {
+      start_date: payload.start_date.trim(),
+      target_end_date: payload.target_end_date.trim(),
+    };
+    if (!cleanPayload.start_date || !cleanPayload.target_end_date) {
+      throw new Error("Set both project dates before converting the inquiry.");
+    }
+    if (typeof payload.owner_founder === "string" && payload.owner_founder.trim()) {
+      cleanPayload.owner_founder = cleanFounderEmail(payload.owner_founder);
+    }
+    return request<AdminProject>(`/api/admin/inquiries/${encodeURIComponent(id)}/convert`, {
       method: "POST",
-      body: JSON.stringify(payload),
-    }),
+      body: JSON.stringify(cleanPayload),
+    });
+  },
   adminProjects: async () => ({
     projects: normalizeProjects(await request<unknown>("/api/admin/projects")),
   }),
   createAdminProject: (payload: Partial<AdminProject>) =>
-    request<AdminProject>("/api/admin/projects", { method: "POST", body: JSON.stringify(payload) }),
+    request<AdminProject>("/api/admin/projects", { method: "POST", body: JSON.stringify(cleanProjectPayload(payload)) }),
   updateAdminProject: (id: string, payload: Partial<AdminProject>) =>
     request<AdminProject>(`/api/admin/projects/${encodeURIComponent(id)}`, {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(cleanProjectPayload(payload)),
     }),
   deleteAdminProject: (id: string) =>
     request<{ deleted: boolean }>(`/api/admin/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
   addProjectPayment: (id: string, payload: Omit<AdminProject["payments"][number], "id">) =>
     request<AdminProject>(`/api/admin/projects/${encodeURIComponent(id)}/payments`, {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, founder: cleanFounderEmail(payload.founder) }),
     }),
   adminTeam: async () => ({
     members: normalizeTeamMembers(await request<unknown>("/api/admin/team")),
@@ -565,15 +652,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   adminAuditLogs: async () => ({
-    logs: collectionItems<{
-      id: string;
-      action: string;
-      actor: string;
-      created_at: string;
-    }>(
-      await request<unknown>("/api/admin/audit-logs"),
-      ["logs", "audit_logs", "auditLogs"],
-    ),
+    logs: normalizeAuditLogs(await request<unknown>("/api/admin/audit-logs")),
   }),
   scopeProposal: (payload: { service_category: string; budget_range?: string; brief: string }) =>
     request<{
