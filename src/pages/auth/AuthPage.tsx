@@ -22,8 +22,13 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
     if (founderOnly) localStorage.setItem('asvatech_admin_email', email.trim().toLowerCase())
     navigate(founderOnly ? '/admin' : isFounderEmail(email) ? '/workspace' : '/client-portal')
   }
-  const { loading, authError, authNotice, pendingEmail, otpPurpose, devOtp, otpOpen, setOtpOpen, handleAuthSubmit } = useBackendAuth(navigateForAccount)
-  const submit = (e: FormEvent) => handleAuthSubmit(e, mode, password, workspace)
+  const { loading, connecting, authError, authNotice, pendingEmail, otpPurpose, devOtp, otpOpen, setOtpOpen, handleAuthSubmit } = useBackendAuth(navigateForAccount)
+  const submit = (e: FormEvent) => {
+    const form = e.currentTarget as HTMLFormElement
+    const emailInput = form.querySelector<HTMLInputElement>('input[type="email"]')
+    if (emailInput) emailInput.value = emailInput.value.trim().toLowerCase()
+    return handleAuthSubmit(e, mode, password, workspace)
+  }
 
   return (
     <section className="grid min-h-screen lg:grid-cols-2">
@@ -60,7 +65,7 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
               <form onSubmit={submit} className="mt-6 space-y-4" aria-busy={loading}>
                 <div>
               <label htmlFor="auth-reset-email" className="mb-1.5 block text-xs font-bold text-slate-700">Work Email</label>
-              <input id="auth-reset-email" required type="email" autoComplete="off" className="input" placeholder="Work Email" />
+              <input id="auth-reset-email" required type="email" autoComplete="off" className="input" placeholder="Work Email" onChange={(event) => { event.currentTarget.value = event.currentTarget.value.trim().toLowerCase() }} />
                 </div>
                 {authNotice && <p className="asva-pop-in text-xs font-bold text-blue-700">{authNotice}</p>}
                 {authError && <p role="alert" className="asva-pop-in text-xs font-bold text-red-600">{authError}</p>}
@@ -83,7 +88,7 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
                     </div>
                     <div>
                 <label htmlFor="auth-register-email" className="mb-1 block text-xs font-bold text-slate-700">Work Email</label>
-                <input id="auth-register-email" required type="email" autoComplete="off" className="input" placeholder="Work Email" />
+                <input id="auth-register-email" required type="email" autoComplete="off" className="input" placeholder="Work Email" onChange={(event) => { event.currentTarget.value = event.currentTarget.value.trim().toLowerCase() }} />
                     </div>
                     <div>
                 <label htmlFor="auth-company" className="mb-1 block text-xs font-bold text-slate-700">Company (optional)</label>
@@ -101,7 +106,7 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
                 {mode === 'login' && (
                   <div>
                     <label htmlFor="auth-login-email" className="mb-1 block text-xs font-bold text-slate-700">Work Email</label>
-                    <input id="auth-login-email" required type="email" autoComplete="off" className="input" placeholder="Work Email" />
+                    <input id="auth-login-email" required type="email" autoComplete="off" className="input" placeholder="Work Email" onChange={(event) => { event.currentTarget.value = event.currentTarget.value.trim().toLowerCase() }} />
                   </div>
                 )}
                 <div>
@@ -148,7 +153,7 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
                 {authNotice && <p className="asva-pop-in text-xs font-bold text-blue-700">{authNotice}</p>}
                 {authError && <p role="alert" className="asva-pop-in text-xs font-bold text-red-600">{authError}</p>}
                 {founderError && <p role="alert" className="asva-pop-in text-xs font-bold text-red-600">{founderError}</p>}
-                {loading && founderOnly && (
+                {connecting && founderOnly && (
                   <p role="status" className="text-sm font-semibold text-blue-700" aria-live="polite">
                     Connecting to server… This can take up to 45 seconds while the service starts.
                   </p>

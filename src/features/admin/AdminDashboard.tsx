@@ -79,9 +79,8 @@ function isAdminProject(value: unknown): value is AdminProject {
 
 function isInquiry(value: unknown): value is Inquiry {
   return typeof value === "object" && value !== null
-    && "id" in value && typeof value.id === "string"
-    && "email" in value && typeof value.email === "string"
-    && "status" in value;
+    && "id" in value && (typeof value.id === "string" || typeof value.id === "number")
+    && "status" in value && typeof value.status === "string";
 }
 
 function messageOf(error: unknown) {
@@ -175,7 +174,11 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
           ? current.map((project) => project.id === result.id ? result : project)
           : [result, ...current]);
       } else if (isInquiry(result)) {
-        setInquiries((current) => current.map((inquiry) => inquiry.id === result.id ? result : inquiry));
+        setInquiries((current) => current.map((inquiry) => inquiry.id === String(result.id)
+          ? { ...inquiry, ...result, id: String(result.id) } as Inquiry
+          : inquiry));
+      } else if (typeof result === "object" && result !== null && "deleted" in result && result.deleted === true && "id" in result) {
+        setProjects((current) => current.filter((project) => project.id !== String(result.id)));
       }
       setStatus(key, { state: "success", message: "Changes saved." });
       await Promise.all(reload.map((module) => load(module)));
@@ -354,14 +357,14 @@ function ProjectsModule({ projects, members, run, loaded }: {
   const founderOptions = mergeFounderOptions(members).filter((member) => member.email.includes("@"));
   return (
     <section className="mt-6 space-y-4">
-      <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.createAdminProject(newProject), reload); }}>
+      <form className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.createAdminProject(newProject), reload).then((saved) => { if (saved) setNewProject({ name: "", client_name: "", owner_founder: "", start_date: "", target_end_date: "", status: "Beginning", agreed_amount: 0 }); }); }}>
         <h2 className="md:col-span-3 font-black">Create project</h2>
         <input className="input" required placeholder="Project name" value={newProject.name} onChange={(event) => setNewProject({ ...newProject, name: event.target.value })} />
         <input className="input" required placeholder="Client name" value={newProject.client_name} onChange={(event) => setNewProject({ ...newProject, client_name: event.target.value })} />
         <select className="input" required value={newProject.owner_founder} onChange={(event) => setNewProject({ ...newProject, owner_founder: event.target.value })}><option value="">Assign founder</option>{founderOptions.map((member) => <option key={member.id} value={member.email}>{member.name} ({member.email})</option>)}</select>
         <select className="input" value={newProject.status} onChange={(event) => setNewProject({ ...newProject, status: event.target.value as AdminProject["status"] })}>{["Beginning", "In Progress", "Completed"].map((status) => <option key={status}>{status}</option>)}</select>
         <input className="input" required type="date" aria-label="Project start date" value={newProject.start_date} onChange={(event) => setNewProject({ ...newProject, start_date: event.target.value })} />
-        <input className="input" required type="date" aria-label="Project target end date" value={newProject.target_end_date} onChange={(event) => setNewProject({ ...newProject, target_end_date: event.target.value })} />
+        <input className="input" required min={newProject.start_date || undefined} type="date" aria-label="Project target end date" value={newProject.target_end_date} onChange={(event) => setNewProject({ ...newProject, target_end_date: event.target.value })} />
         <input className="input" required min="0" type="number" aria-label="Agreed amount" value={newProject.agreed_amount} onChange={(event) => setNewProject({ ...newProject, agreed_amount: Number(event.target.value) })} />
         <button className="btn-primary md:col-span-3" type="submit">Create project</button>
       </form>
@@ -396,12 +399,12 @@ function ProjectsModule({ projects, members, run, loaded }: {
             <label className="text-xs font-bold">Owner founder<select className="input mt-1" required value={founderOptionValue(draft.owner_founder, founderOptions)} onChange={(event) => updateDraft({ owner_founder: event.target.value })}><option value="">Assign founder</option>{founderOptions.map((member) => <option key={member.id} value={member.email}>{member.name} ({member.email})</option>)}</select></label>
             <label className="text-xs font-bold">Lifecycle<select className="input mt-1" value={draft.status} onChange={(event) => updateDraft({ status: event.target.value as AdminProject["status"] })}>{["Beginning", "In Progress", "Completed"].map((status) => <option key={status}>{status}</option>)}</select></label>
             <label className="text-xs font-bold">Start date<input className="input mt-1" required type="date" value={draft.start_date} onChange={(event) => updateDraft({ start_date: event.target.value })} /></label>
-            <label className="text-xs font-bold">Target end date<input className="input mt-1" required type="date" value={draft.target_end_date} onChange={(event) => updateDraft({ target_end_date: event.target.value })} /></label>
+            <label className="text-xs font-bold">Target end date<input className="input mt-1" required min={draft.start_date || undefined} type="date" value={draft.target_end_date} onChange={(event) => updateDraft({ target_end_date: event.target.value })} /></label>
             <label className="text-xs font-bold">Agreed amount<input className="input mt-1" required type="number" min="0" value={draft.agreed_amount} onChange={(event) => updateDraft({ agreed_amount: Number(event.target.value) })} /></label>
             <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1 rounded-lg bg-blue-50/70 p-3 text-sm"><p>Received: {money(project.received_amount)}</p><p className="font-bold text-[#BE185D]">Pending: {money(project.pending_amount)}</p></div><button className="btn-primary" type="submit">Save changes</button></div>
           </form>
           <details className="mt-4 border-t border-blue-100 pt-3"><summary className="cursor-pointer text-sm font-bold text-blue-800">Add financial ledger entry</summary>
-            <form className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.addProjectPayment(project.id, payment), reload); }}>
+            <form className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.addProjectPayment(project.id, payment), reload).then((saved) => { if (saved) setPayments((current) => { const next = { ...current }; delete next[project.id]; return next; }); }); }}>
               <input className="input" required type="number" min="0.01" step="0.01" placeholder="Amount" value={payment.amount || ""} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, amount: Number(event.target.value) } })} />
               <input className="input" required type="date" aria-label="Payment date" value={payment.date} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, date: event.target.value } })} />
               <select className="input" value={payment.mode} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, mode: event.target.value } })}><option>Bank transfer</option><option>Cash</option><option>UPI</option><option>Other</option></select>

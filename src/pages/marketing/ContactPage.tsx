@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FocusEvent, type FormEvent } from 'react'
 import { ArrowRight, Check, Mail } from 'lucide-react'
 import { api, ApiError, API_BASE_URL } from '../../services/api'
 import { COMPANY_EMAIL, OFFICIAL_CHANNELS, WHATSAPP_ONLY } from '../../config/site'
@@ -6,6 +6,32 @@ import { OfficialSocialLinks, SocialMark } from '../../components/social/SocialM
 import { Page, PageHero } from '../../components/ui/PageElements'
 import { serviceList } from './ServicesPage'
 import { toSafePrimitiveList, toSafeString } from '../../shared/utils/value'
+
+type ContactField = 'name' | 'email' | 'phone' | 'project_type' | 'timeline'
+type ContactFieldErrors = Partial<Record<ContactField, string>>
+
+function validateContactForm(form: HTMLFormElement): ContactFieldErrors {
+  const formData = new FormData(form)
+  const name = toSafeString(formData.get('name')).replace(/\s+/g, ' ').trim()
+  const email = toSafeString(formData.get('email')).trim()
+  const phone = toSafeString(formData.get('phone')).trim()
+  const phoneDigits = phone.replace(/\D/g, '')
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)
+  const validPhone = /^[+\d\s().-]+$/.test(phone)
+    && phoneDigits.length >= 7
+    && phoneDigits.length <= 15
+  const errors: ContactFieldErrors = {}
+
+  if (name.length < 2) errors.name = 'Enter your full name using at least 2 characters.'
+  else if (name.length > 100) errors.name = 'Full name must be 100 characters or fewer.'
+  if (email && !validEmail) errors.email = 'Enter a valid email address, or remove it and use WhatsApp instead.'
+  else if (!validEmail && !validPhone) errors.email = 'Enter a valid email address or provide a WhatsApp number.'
+  if (phone && !validPhone) errors.phone = 'Enter a valid number using 7 to 15 digits.'
+  else if (!validPhone && !validEmail) errors.phone = 'Provide a WhatsApp number if you are not using email.'
+  if (!toSafeString(formData.get('project_type')).trim()) errors.project_type = 'Choose a project type.'
+  if (!toSafeString(formData.get('timeline')).trim()) errors.timeline = 'Choose a preferred timeline.'
+  return errors
+}
 
 export function Contact() {
   const [sent, setSent] = useState(false)
@@ -15,6 +41,8 @@ export function Contact() {
   const [description, setDescription] = useState('')
   const [referenceCode, setReferenceCode] = useState<string | null>(null)
   const idempotency = useRef<{ key: string; payload: string } | null>(null)
+  const submitInFlight = useRef(false)
+  const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({})
   const [scopeError, setScopeError] = useState<string | null>(null)
   const [scopePreview, setScopePreview] = useState<{
     estimated_timeline: string
@@ -24,15 +52,24 @@ export function Contact() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (submitInFlight.current) return
     const form = e.currentTarget
+    const validationErrors = validateContactForm(form)
+    setFieldErrors(validationErrors)
+    if (Object.keys(validationErrors).length > 0) {
+      const firstInvalidField = Object.keys(validationErrors)[0]
+      form.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)?.focus()
+      return
+    }
     setFormErr(null)
     setShowContactFallback(false)
     setScopeError(null)
     setScopePreview(null)
+    submitInFlight.current = true
     setSubmitting(true)
     const fd = new FormData(e.currentTarget)
-    const name = toSafeString(fd.get('name')).trim()
-    const email = toSafeString(fd.get('email')).trim()
+    const name = toSafeString(fd.get('name')).replace(/\s+/g, ' ').trim()
+    const email = toSafeString(fd.get('email')).trim().toLowerCase()
     const phoneInput = toSafeString(fd.get('phone')).trim()
     const phoneDigits = phoneInput.replace(/\D/g, '')
     const phone = phoneInput.startsWith('+')
@@ -43,7 +80,7 @@ export function Contact() {
     const project_type = toSafeString(fd.get('project_type')).trim()
     const timeline = toSafeString(fd.get('timeline')).trim()
     const cleanDescription = toSafeString(description).trim()
-    const payload = { name, email, phone, project_type, timeline, description: cleanDescription }
+    const payload = { name, email: email || undefined, phone, project_type, timeline, description: cleanDescription }
     const serializedPayload = JSON.stringify(payload)
     if (!idempotency.current || idempotency.current.payload !== serializedPayload) {
       const key = typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -85,8 +122,26 @@ export function Contact() {
         ? 'The service is waking up or temporarily unavailable. We retried automatically—please try again in a moment. If it continues, contact us directly:'
         : safeMessage)
     } finally {
+      submitInFlight.current = false
       setSubmitting(false)
     }
+  }
+
+  const validateOnBlur = (event: FocusEvent<HTMLFormElement>) => {
+    const field = event.target.name as ContactField
+    if (!['name', 'email', 'phone', 'project_type', 'timeline'].includes(field)) return
+    const errors = validateContactForm(event.currentTarget)
+    if (field === 'email' || field === 'phone') {
+      setFieldErrors((current) => ({ ...current, email: errors.email, phone: errors.phone }))
+    } else {
+      setFieldErrors((current) => ({ ...current, [field]: errors[field] }))
+    }
+  }
+
+  const clearFieldError = (field: ContactField) => {
+    setFieldErrors((current) => field === 'email' || field === 'phone'
+      ? { ...current, email: undefined, phone: undefined }
+      : current[field] ? { ...current, [field]: undefined } : current)
   }
 
   return (
@@ -109,7 +164,7 @@ export function Contact() {
                   <p className="mt-2 text-sm text-slate-600">
                     Thank you. Keep this inquiry reference ID for follow-up:
                   </p>
-                  <p aria-label={`Inquiry reference ${referenceCode}`} className="mt-3 inline-flex rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 font-mono text-lg font-black tracking-wider text-blue-800">{referenceCode}</p>
+                  <p role="status" aria-label={`Inquiry reference ${referenceCode}`} className="inquiry-reference mt-3 inline-flex rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 font-mono text-lg font-black tracking-wider text-blue-800">{referenceCode}</p>
                   {scopePreview && (
                     <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs text-slate-700">
                       {scopePreview.estimated_timeline && <p><b>Estimated Timeline:</b> {scopePreview.estimated_timeline}</p>}
@@ -133,42 +188,47 @@ export function Contact() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={submit} className="space-y-4" aria-busy={submitting}>
+              <form noValidate onSubmit={submit} onBlur={validateOnBlur} className="space-y-4" aria-busy={submitting}>
                 <fieldset className="space-y-4 rounded-xl border border-blue-100 bg-blue-50/40 p-4">
                   <legend className="px-2 text-sm font-black text-slate-900">Contact Details</legend>
                   <div>
                     <label htmlFor="proposal-name" className="mb-1.5 block text-xs font-bold text-slate-700">Full Name</label>
-                    <input id="proposal-name" required className="input" name="name" placeholder="Full Name" />
+                    <input id="proposal-name" required maxLength={120} className={`input ${fieldErrors.name ? 'input-invalid' : ''}`} name="name" placeholder="Full Name" aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? 'proposal-name-error' : undefined} onChange={() => clearFieldError('name')} />
+                    {fieldErrors.name && <p id="proposal-name-error" className="field-error" role="alert">{fieldErrors.name}</p>}
                   </div>
                   <div>
                     <label htmlFor="proposal-email" className="mb-1.5 block text-xs font-bold text-slate-700">Work Email</label>
-                    <input id="proposal-email" required type="email" className="input" name="email" placeholder="Work Email" />
+                    <input id="proposal-email" type="email" maxLength={254} className={`input ${fieldErrors.email ? 'input-invalid' : ''}`} name="email" placeholder="Work Email (or provide WhatsApp below)" aria-invalid={Boolean(fieldErrors.email)} aria-describedby={fieldErrors.email ? 'proposal-email-error' : undefined} onChange={() => clearFieldError('email')} />
+                    {fieldErrors.email && <p id="proposal-email-error" className="field-error" role="alert">{fieldErrors.email}</p>}
                   </div>
                   <div>
                     <label htmlFor="proposal-phone" className="mb-1.5 block text-xs font-bold text-slate-700">WhatsApp number</label>
-                    <input id="proposal-phone" required type="tel" className="input" name="phone" placeholder="WhatsApp number" />
+                    <input id="proposal-phone" type="tel" maxLength={24} className={`input ${fieldErrors.phone ? 'input-invalid' : ''}`} name="phone" placeholder="WhatsApp number (or provide email above)" aria-invalid={Boolean(fieldErrors.phone)} aria-describedby={fieldErrors.phone ? 'proposal-phone-error' : undefined} onChange={() => clearFieldError('phone')} />
+                    {fieldErrors.phone && <p id="proposal-phone-error" className="field-error" role="alert">{fieldErrors.phone}</p>}
                   </div>
                 </fieldset>
                 <fieldset className="space-y-4 rounded-xl border border-pink-100 bg-pink-50/30 p-4">
                   <legend className="px-2 text-sm font-black text-slate-900">Project Details &amp; Timeline</legend>
                   <div>
                     <label htmlFor="proposal-service" className="mb-1.5 block text-xs font-bold text-slate-700">Project Type</label>
-                    <select id="proposal-service" name="project_type" required className="input" defaultValue="">
+                    <select id="proposal-service" name="project_type" required className={`input ${fieldErrors.project_type ? 'input-invalid' : ''}`} aria-invalid={Boolean(fieldErrors.project_type)} aria-describedby={fieldErrors.project_type ? 'proposal-service-error' : undefined} defaultValue="" onChange={() => clearFieldError('project_type')}>
                       <option value="" disabled>Project Type</option>
                       {serviceList.map((s) => (
                         <option key={s.title}>{s.title}</option>
                       ))}
                     </select>
+                    {fieldErrors.project_type && <p id="proposal-service-error" className="field-error" role="alert">{fieldErrors.project_type}</p>}
                   </div>
                   <div>
                     <label htmlFor="proposal-timeline" className="mb-1.5 block text-xs font-bold text-slate-700">Preferred Timeline</label>
-                    <select id="proposal-timeline" name="timeline" required className="input" defaultValue="">
+                    <select id="proposal-timeline" name="timeline" required className={`input ${fieldErrors.timeline ? 'input-invalid' : ''}`} aria-invalid={Boolean(fieldErrors.timeline)} aria-describedby={fieldErrors.timeline ? 'proposal-timeline-error' : undefined} defaultValue="" onChange={() => clearFieldError('timeline')}>
                       <option value="" disabled>Select a timeline</option>
                       <option>As soon as practical</option>
                       <option>Within 1 month</option>
                       <option>Within 1–3 months</option>
                       <option>Flexible</option>
                     </select>
+                    {fieldErrors.timeline && <p id="proposal-timeline-error" className="field-error" role="alert">{fieldErrors.timeline}</p>}
                   </div>
                   <div>
                     <label htmlFor="proposal-brief" className="mb-1.5 block text-xs font-bold text-slate-700">Project Description (Optional)</label>
@@ -176,6 +236,7 @@ export function Contact() {
                       id="proposal-brief"
                       className="input min-h-28"
                       name="description"
+                      maxLength={3000}
                       placeholder="Optional: describe the goals, key requirements, and anything else we should know."
                       value={toSafeString(description)}
                       onChange={(event) => setDescription(event.target.value)}

@@ -189,6 +189,8 @@ export type AdminAuditLog = {
   created_at: string;
 };
 
+const ADMIN_PROJECT_STATUSES = ["Beginning", "In Progress", "Completed"] as const;
+
 type JsonRecord = Record<string, unknown>;
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -262,18 +264,84 @@ function normalizeProjects(value: unknown): AdminProject[] {
   })) as AdminProject[];
 }
 
+function normalizeAdminProject(value: unknown): AdminProject {
+  const project = unwrapObject(value, ["project", "data"]);
+  const id = field(project, ["id", "project_id", "projectId"]);
+  const payments = collectionItems(project, ["payments", "payment_history", "paymentHistory", "payment_records", "paymentRecords", "ledger"]);
+  if ((typeof id !== "string" && typeof id !== "number") || !String(id).trim()) {
+    throw new Error("The server returned a project without an ID.");
+  }
+  return {
+    ...(project as unknown as AdminProject),
+    id: String(id),
+    name: String(field(project, ["name", "project_name", "projectName"]) ?? ""),
+    client_name: String(field(project, ["client_name", "clientName"]) ?? ""),
+    owner_founder: String(field(project, ["owner_founder", "ownerFounder", "founder"]) ?? ""),
+    status: String(field(project, ["status", "lifecycle", "stage"]) ?? "Beginning") as AdminProject["status"],
+    start_date: String(field(project, ["start_date", "startDate"]) ?? ""),
+    target_end_date: String(field(project, ["target_end_date", "targetEndDate"]) ?? ""),
+    agreed_amount: summaryNumber(field(project, ["agreed_amount", "agreedAmount"])),
+    received_amount: summaryNumber(field(project, ["received_amount", "receivedAmount"])),
+    pending_amount: summaryNumber(field(project, ["pending_amount", "pendingAmount"])),
+    payments: payments as AdminProject["payments"],
+  };
+}
+
 function cleanFounderEmail(value: string): string {
   const displayEmail = value.match(/\(([^()]*)\)\s*$/)?.[1];
   const email = (displayEmail || value).trim().toLowerCase();
-  if (!email.includes("@")) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     throw new Error("Select a founder with a valid email address.");
   }
   return email;
 }
 
 function cleanProjectPayload(payload: Partial<AdminProject>): Partial<AdminProject> {
-  if (payload.owner_founder === undefined) return payload;
-  return { ...payload, owner_founder: cleanFounderEmail(payload.owner_founder) };
+  const name = payload.name?.replace(/\s+/g, " ").trim();
+  const clientName = payload.client_name?.replace(/\s+/g, " ").trim();
+  const ownerFounder = payload.owner_founder === undefined ? "" : cleanFounderEmail(payload.owner_founder);
+  const startDate = payload.start_date?.trim() ?? "";
+  const targetEndDate = payload.target_end_date?.trim() ?? "";
+  const status = payload.status;
+  const normalizedAmount = Number(String(payload.agreed_amount ?? "").trim().replace(/^0+(?=\d)/, ""));
+
+  if (!name || !clientName || !ownerFounder || !startDate || !targetEndDate) {
+    throw new Error("Complete the project name, client, owner, and both dates before saving.");
+  }
+  if (payload.agreed_amount === undefined || !Number.isFinite(normalizedAmount)) {
+    throw new Error("Enter a valid agreed amount.");
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(targetEndDate)
+    || !Number.isFinite(Date.parse(startDate)) || !Number.isFinite(Date.parse(targetEndDate)) || targetEndDate < startDate) {
+    throw new Error("Enter valid project dates and ensure the target date is not before the start date.");
+  }
+  if (!status || !ADMIN_PROJECT_STATUSES.includes(status)) {
+    throw new Error("Choose a valid project lifecycle stage.");
+  }
+  if (!Number.isFinite(normalizedAmount) || normalizedAmount < 0) {
+    throw new Error("Enter a valid non-negative agreed amount.");
+  }
+
+  return {
+    ...payload,
+    name,
+    client_name: clientName,
+    owner_founder: ownerFounder,
+    start_date: startDate,
+    target_end_date: targetEndDate,
+    status,
+    agreed_amount: normalizedAmount,
+  };
+}
+
+function cleanPaymentPayload(payload: Omit<AdminProject["payments"][number], "id">): Omit<AdminProject["payments"][number], "id"> {
+  const amount = Number(String(payload.amount).trim().replace(/^0+(?=\d)/, ""));
+  const date = payload.date.trim();
+  const mode = payload.mode.trim();
+  if (!Number.isFinite(amount) || amount <= 0 || !date || !Number.isFinite(Date.parse(date)) || !mode) {
+    throw new Error("Enter a valid payment amount, date, and method.");
+  }
+  return { ...payload, amount, date, mode, founder: cleanFounderEmail(payload.founder), note: payload.note?.trim() ?? "" };
 }
 
 function normalizeTeamMembers(value: unknown): AdminTeamMember[] {
@@ -307,23 +375,34 @@ function normalizeAuditLogs(value: unknown): AdminAuditLog[] {
       "performed_by",
       "performedBy",
     ];
-    const actor = actorAliases
+    const actorValue = actorAliases
       .map((alias) => field(entry, [alias]))
-      .find((candidate): candidate is string => typeof candidate === "string" && Boolean(candidate.trim()));
+      .find((candidate) => (typeof candidate === "string" && Boolean(candidate.trim())) || isRecord(candidate));
+    const nestedActorName = field(actorValue, ["name", "full_name", "display_name"]);
+    const nestedActorEmail = field(actorValue, ["email", "user_email"]);
+    const actor = typeof actorValue === "string"
+      ? actorValue.trim()
+      : typeof nestedActorName === "string" && nestedActorName.trim()
+        ? nestedActorName.trim()
+        : typeof nestedActorEmail === "string" ? nestedActorEmail.trim() : "";
     const timestampAliases = ["created_at", "timestamp", "createdAt", "date", "time"];
     const parsedTimestamp = timestampAliases
       .map((alias) => field(entry, [alias]))
       .filter((candidate): candidate is string | number => typeof candidate === "string" || typeof candidate === "number")
-      .map((candidate) => new Date(candidate))
+      .map((candidate) => new Date(typeof candidate === "number" && candidate < 1_000_000_000_000 ? candidate * 1000 : candidate))
       .find((candidate) => Number.isFinite(candidate.getTime()));
+    const founderNames: Record<string, string> = {
+      "abhayp.asvatech@gmail.com": "Abhay Rajesh Patle",
+      "shubham.asvatech@gmail.com": "Shubham Sharnagate",
+      "mraniketpatil64@gmail.com": "Aniket Patil",
+      "vedant.asvatech@gmail.com": "Vedant S. Kharabe",
+    };
 
     return {
       id: typeof id === "string" || typeof id === "number" ? String(id) : `audit-${index}`,
       action: typeof action === "string" && action.trim() ? action : "Activity recorded",
-      actor: actor ?? "System",
-      created_at: parsedTimestamp
-        ? parsedTimestamp.toISOString()
-        : new Date().toISOString(),
+      actor: founderNames[actor.toLowerCase()] ?? (actor || "Admin"),
+      created_at: parsedTimestamp?.toISOString() ?? "",
     };
   });
 }
@@ -557,7 +636,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  createInquiry: (payload: InquiryPayload, idempotencyKey: string) => {
+  createInquiry: (payload: Omit<InquiryPayload, "email"> & { email?: string }, idempotencyKey: string) => {
     return request<{ id: string; reference_code: string; status: Inquiry["status"] }>("/api/inquiries", {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
@@ -587,16 +666,25 @@ export const api = {
     if (!Object.keys(cleanPayload).length) {
       throw new Error("Set an inquiry status or founder before saving.");
     }
-    return request<Inquiry>(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
+    return request<unknown>(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify(cleanPayload),
+    }).then((response) => {
+      const inquiry = unwrapObject(response, ["inquiry", "data"]);
+      const responseId = field(inquiry, ["id", "inquiry_id", "inquiryId"]);
+      return { ...inquiry, id: String(responseId ?? id), ...cleanPayload } as unknown as Inquiry;
     });
   },
-  logInquiryFollowUp: (id: string, payload: { channel: "call" | "message"; note: string }) =>
-    request<{ id: string }>(`/api/admin/inquiries/${encodeURIComponent(id)}/follow-ups`, {
+  logInquiryFollowUp: (id: string, payload: { channel: "call" | "message"; note: string }) => {
+    const note = payload.note.trim();
+    if (!note || !["call", "message"].includes(payload.channel)) {
+      throw new Error("Add a follow-up note and choose a valid channel.");
+    }
+    return request<{ id: string }>(`/api/admin/inquiries/${encodeURIComponent(id)}/follow-ups`, {
       method: "POST",
-      body: JSON.stringify(payload),
-    }),
+      body: JSON.stringify({ channel: payload.channel, note }),
+    });
+  },
   retryInquiryAlert: (id: string, channel: "email" | "whatsapp") =>
     request<{ status: string }>(`/api/admin/inquiries/${encodeURIComponent(id)}/alerts/${channel}/retry`, {
       method: "POST",
@@ -612,28 +700,30 @@ export const api = {
     if (typeof payload.owner_founder === "string" && payload.owner_founder.trim()) {
       cleanPayload.owner_founder = cleanFounderEmail(payload.owner_founder);
     }
-    return request<AdminProject>(`/api/admin/inquiries/${encodeURIComponent(id)}/convert`, {
+    return request<unknown>(`/api/admin/inquiries/${encodeURIComponent(id)}/convert`, {
       method: "POST",
       body: JSON.stringify(cleanPayload),
-    });
+    }).then(normalizeAdminProject);
   },
   adminProjects: async () => ({
     projects: normalizeProjects(await request<unknown>("/api/admin/projects")),
   }),
-  createAdminProject: (payload: Partial<AdminProject>) =>
-    request<AdminProject>("/api/admin/projects", { method: "POST", body: JSON.stringify(cleanProjectPayload(payload)) }),
-  updateAdminProject: (id: string, payload: Partial<AdminProject>) =>
-    request<AdminProject>(`/api/admin/projects/${encodeURIComponent(id)}`, {
+  createAdminProject: async (payload: Partial<AdminProject>) =>
+    normalizeAdminProject(await request<unknown>("/api/admin/projects", { method: "POST", body: JSON.stringify(cleanProjectPayload(payload)) })),
+  updateAdminProject: async (id: string, payload: Partial<AdminProject>) =>
+    normalizeAdminProject(await request<unknown>(`/api/admin/projects/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify(cleanProjectPayload(payload)),
-    }),
-  deleteAdminProject: (id: string) =>
-    request<{ deleted: boolean }>(`/api/admin/projects/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  addProjectPayment: (id: string, payload: Omit<AdminProject["payments"][number], "id">) =>
-    request<AdminProject>(`/api/admin/projects/${encodeURIComponent(id)}/payments`, {
+    })),
+  deleteAdminProject: async (id: string) => ({
+    ...(await request<{ deleted: boolean }>(`/api/admin/projects/${encodeURIComponent(id)}`, { method: "DELETE" })),
+    id,
+  }),
+  addProjectPayment: async (id: string, payload: Omit<AdminProject["payments"][number], "id">) =>
+    normalizeAdminProject(await request<unknown>(`/api/admin/projects/${encodeURIComponent(id)}/payments`, {
       method: "POST",
-      body: JSON.stringify({ ...payload, founder: cleanFounderEmail(payload.founder) }),
-    }),
+      body: JSON.stringify(cleanPaymentPayload(payload)),
+    })),
   adminTeam: async () => ({
     members: normalizeTeamMembers(await request<unknown>("/api/admin/team")),
   }),

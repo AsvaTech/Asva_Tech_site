@@ -19,6 +19,7 @@ import {
 } from '../../config/site';
 import { OfficialSocialLinks } from '../../components/social/SocialMark';
 import { Page, PageHero } from '../../components/ui/PageElements';
+import { FounderPortrait, team } from './TeamPage';
 
 const homeServices = [
   {
@@ -358,45 +359,37 @@ export function Home() {
 }
 
 export function About() {
+  const founders = ['Abhay Rajesh Patle', 'Shubham Sharnagate', 'Aniket Patil', 'Vedant S. Kharabe']
+    .map((name) => team.find((founder) => founder.name === name))
+    .filter((founder) => founder !== undefined)
+  const founderRoles: Record<string, string> = {
+    'Abhay Rajesh Patle': 'Technical & Engineering',
+    'Shubham Sharnagate': 'Business & Client Partnerships',
+    'Aniket Patil': 'Product & Design',
+    'Vedant S. Kharabe': 'Quality & Operations',
+  }
   return (
     <Page className='page-about'>
       <PageHero
         eyebrow='About AsvaTech'
         title='An engineering team focused on practical software'
-        copy='AsvaTech works with businesses on websites, software, product interfaces, testing, and cloud projects.'
+        copy='AsvaTech is a software design and development agency helping businesses turn practical needs into dependable digital products.'
       />
       <section className='asva-section-reveal mx-auto max-w-7xl space-y-8 px-5 py-14'>
         <div className='grid gap-6 md:grid-cols-2'>
           <div className='card p-6'>
-            <h2 className='text-xl font-black text-slate-900'>How We Work</h2>
+            <p className='section-label'>The agency</p>
+            <h2 className='mt-2 text-xl font-black text-slate-900'>A close-to-the-work engineering partner</h2>
             <p className='mt-3 text-sm leading-6 text-slate-600'>
-              We start by understanding the intended users and requirements,
-              then agree on scope, build in reviewable steps, and test the
-              agreed workflows before handover.
+              The team works directly with clients on websites, web and mobile applications, custom software, internal tools, product interfaces, quality assurance, and cloud integrations. Projects are shaped around the people who will use them and the systems they need to work with.
             </p>
           </div>
           <div className='card p-6'>
-            <h2 className='text-xl font-black text-slate-900'>
-              Direct Communication
-            </h2>
+            <p className='section-label'>How we work</p>
+            <h2 className='mt-2 text-xl font-black text-slate-900'>Clear scope, reviewable delivery</h2>
             <p className='mt-3 text-sm leading-6 text-slate-600'>
-              Email:{' '}
-              <a
-                href={`mailto:${COMPANY_EMAIL}`}
-                className='font-bold text-blue-700'
-              >
-                {COMPANY_EMAIL}
-              </a>
-              <br />
-              WhatsApp only:{' '}
-              <a
-                href={OFFICIAL_CHANNELS.whatsapp}
-                className='font-bold text-slate-900'
-              >
-                {WHATSAPP_ONLY}
-              </a>
+              AsvaTech starts by understanding the users, goals, constraints, and integrations. The team then agrees on scope and review points, builds in visible increments, tests important workflows, and prepares a practical handover. Ongoing support can be discussed for each engagement.
             </p>
-            <OfficialSocialLinks className='mt-4' />
           </div>
         </div>
 
@@ -418,6 +411,37 @@ export function About() {
               We focus on clear communication, practical technical decisions,
               and software that fits the needs of the people using it.
             </p>
+          </div>
+        </div>
+
+        <div className='grid gap-6 border-y border-slate-200 py-7 md:grid-cols-[1fr_auto] md:items-center'>
+          <div>
+            <p className='section-label'>Purpose</p>
+            <h2 className='mt-2 text-xl font-black text-slate-900'>Useful software, thoughtfully delivered</h2>
+            <p className='mt-2 max-w-3xl text-sm leading-6 text-slate-600'>
+              AsvaTech takes its name from the Sanskrit word for horse, reflected in the brand mark. The agency focuses on steady collaboration, sound technical choices, and products that fit real working needs.
+            </p>
+          </div>
+          <div className='flex flex-col gap-2 text-sm'>
+            <a href={`mailto:${COMPANY_EMAIL}`} className='font-bold text-blue-700'>{COMPANY_EMAIL}</a>
+            <a href={OFFICIAL_CHANNELS.whatsapp} className='font-bold text-slate-900'>WhatsApp only: {WHATSAPP_ONLY}</a>
+            <OfficialSocialLinks className='mt-1' />
+          </div>
+        </div>
+
+        <div>
+          <p className='section-label'>Co-founders</p>
+          <h2 className='mt-2 text-2xl font-black text-slate-900'>Four founders, one delivery team</h2>
+          <div className='mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+            {founders.map((founder) => (
+              <article key={founder.name} className='card flex min-w-0 items-center gap-4 p-4'>
+                <FounderPortrait founder={founder} className='h-14 w-14 shrink-0 border-2 border-cyan-600' />
+                <div className='min-w-0'>
+                  <h3 className='text-sm font-black text-slate-900'>{founder.name}</h3>
+                  <p className='mt-1 text-xs font-bold leading-5 text-cyan-800'>{founderRoles[founder.name]}</p>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
 

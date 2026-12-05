@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { api, clearAuthToken, getAuthToken, setAuthToken } from "../../services/api";
 
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
 export function useAuthActions() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +20,7 @@ export function useAuthActions() {
     setError(null);
     setNotice(null);
     try {
-      const res = await api.register(payload);
+      const res = await api.register({ ...payload, email: normalizeEmail(payload.email) });
       setDevOtp(res.dev_otp || null);
       setNotice(res.message);
       return true;
@@ -35,7 +37,7 @@ export function useAuthActions() {
     setError(null);
     setNotice(null);
     try {
-      const res = await api.login(payload);
+      const res = await api.login({ ...payload, email: normalizeEmail(payload.email) });
       if (res.access_token) {
         setAuthToken(res.access_token);
         setToken(res.access_token);
@@ -61,7 +63,7 @@ export function useAuthActions() {
     setError(null);
     setNotice(null);
     try {
-      const res = await api.forgotPassword({ email });
+      const res = await api.forgotPassword({ email: normalizeEmail(email) });
       setDevOtp(res.dev_otp || null);
       setNotice(res.message);
       return true;
@@ -77,7 +79,7 @@ export function useAuthActions() {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.verifyOtp({ email, otp, purpose });
+      const res = await api.verifyOtp({ email: normalizeEmail(email), otp, purpose });
       if (res.access_token) {
         setAuthToken(res.access_token);
         setToken(res.access_token);
