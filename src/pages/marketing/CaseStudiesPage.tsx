@@ -160,7 +160,7 @@ export function CaseDrawer({ study, close }: { study: (typeof studies)[number]; 
         <button type="button" data-drawer-close onClick={close} className="icon-button ml-auto grid place-items-center rounded-full border text-slate-600 hover:bg-slate-50" aria-label="Close case study">
           <X size={18} />
         </button>
-        <ProjectVisual src={study.visual} alt={`${study.title} application preview`} fallbackIcon={IconComp} />
+        <div className="case-study-preview-card"><ProjectVisual src={study.visual} alt={`${study.title} application preview`} fallbackIcon={IconComp} /></div>
         <p className="mt-7 section-label">{study.tag}</p>
         <h2 id="case-drawer-title" className="mt-2 text-3xl font-black">{study.title}</h2>
         <p className="mt-1 text-xs font-bold text-slate-500">{study.client}</p>
@@ -174,12 +174,12 @@ export function CaseDrawer({ study, close }: { study: (typeof studies)[number]; 
         </div>
         <div className="mt-6 flex flex-wrap gap-2">
           {study.tech.map((t) => (
-            <span key={t} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">
+            <span key={t} className="case-study-modal-tech-pill rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">
               {t}
             </span>
           ))}
         </div>
-        <div className="case-study-detail-block mt-5">
+        <div className="case-study-detail-block case-study-audit-card mt-5">
           <p className="case-study-field-label">Outcome / evidence</p>
           <p className="mt-1 text-sm leading-6 text-slate-700">{study.outcome}</p>
         </div>

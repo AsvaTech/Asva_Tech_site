@@ -355,12 +355,13 @@ function cleanProjectPayload(payload: Partial<AdminProject>): Partial<AdminProje
 
 function cleanPaymentPayload(payload: Omit<AdminProject["payments"][number], "id">): Omit<AdminProject["payments"][number], "id"> {
   const amount = Number(String(payload.amount).trim().replace(/^0+(?=\d)/, ""));
-  const date = payload.date.trim();
-  const mode = payload.mode.trim();
+  const date = String(payload.date ?? "").trim();
+  const mode = String(payload.mode ?? "").replace(/\s+/g, " ").trim();
+  const founder = cleanFounderEmail(String(payload.founder ?? ""));
   if (!Number.isFinite(amount) || amount <= 0 || !validIsoDate(date) || !mode) {
     throw new Error("Enter a valid payment amount, date, and method.");
   }
-  return { ...payload, amount, date, mode, founder: cleanFounderEmail(payload.founder), note: payload.note?.trim() ?? "" };
+  return { amount, date, mode, founder, note: String(payload.note ?? "").trim() };
 }
 
 function normalizeTeamMembers(value: unknown): AdminTeamMember[] {
