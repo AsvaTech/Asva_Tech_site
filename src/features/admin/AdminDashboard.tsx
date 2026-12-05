@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, ClipboardList, RefreshCw, ShieldCheck, Users } from "lucide-react";
+﻿import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Check, ClipboardList, Copy, Printer, RefreshCw, ShieldCheck, Users, X } from "lucide-react";
+import { OFFICIAL_CHANNELS, WHATSAPP_ONLY } from "../../config/site";
 import {
   api,
   INQUIRY_STATUSES,
@@ -108,6 +109,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
   const [auditLogs, setAuditLogs] = useState<AdminAuditLog[]>([]);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ project: AdminProject; payment: AdminProject["payments"][number]; totalReceived: number } | null>(null);
 
   const handleProjectSaved = (message: string, projectId?: string) => {
     setSaveNotice(message);
@@ -173,7 +175,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
     void Promise.all(modules.map(load));
   };
 
-  const run = async (key: ModuleKey, action: () => Promise<unknown>, reload: ModuleKey[] = [key]): Promise<boolean> => {
+  const run = async (key: ModuleKey, action: () => Promise<unknown>, reload: ModuleKey[] = [key], onSuccess?: (result: unknown) => void): Promise<boolean> => {
     setStatus(key, { state: "loading" });
     try {
       const result = await action();
@@ -188,6 +190,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
       } else if (typeof result === "object" && result !== null && "deleted" in result && result.deleted === true && "id" in result) {
         setProjects((current) => current.filter((project) => project.id !== String(result.id)));
       }
+      onSuccess?.(result);
       setStatus(key, { state: "success", message: "Changes saved." });
       await Promise.all(reload.map((module) => load(module)));
       return true;
@@ -236,7 +239,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
         {moduleStatus.message && moduleStatus.state === "success" && (
           <p role="status" className="asva-pop-in mt-3 text-sm font-bold text-emerald-700">{moduleStatus.message}</p>
         )}
-        {moduleStatus.state === "loading" && <p className="mt-5 text-sm font-semibold text-slate-600" aria-live="polite">Loading {activeTab}…</p>}
+        {moduleStatus.state === "loading" && <p className="mt-5 text-sm font-semibold text-slate-600" aria-live="polite">Loading {activeTab}â€¦</p>}
         {saveNotice && <div role="status" className="asva-pop-in mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800"><span>{saveNotice} Dashboard Overview is showing the refreshed summary.</span><div className="flex flex-wrap gap-2"><button type="button" className="btn-outline" onClick={() => { setSaveNotice(null); setActiveTab("projects"); }}>Stay in Projects CRUD &amp; Payments</button>{savedProjectId && <button type="button" className="btn-outline" onClick={() => { setSaveNotice(null); setActiveTab("projects"); window.setTimeout(() => document.getElementById(`project-${savedProjectId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80); }}>Open updated project</button>}<button type="button" className="btn-outline" onClick={() => setSaveNotice(null)}>Dismiss</button></div></div>}
 
         {activeTab === "overview" && (
@@ -246,15 +249,15 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
                 ["Beginning", overview?.counts.beginning],
                 ["In Progress", overview?.counts.in_progress],
                 ["Completed", overview?.counts.completed],
-              ].map(([label, count]) => <article key={label} className="card p-5"><p className="text-sm text-slate-600">{label} projects</p><p className="mt-2 text-3xl font-black text-slate-900">{count ?? "—"}</p></article>)}
+              ].map(([label, count]) => <article key={label} className="card p-5"><p className="text-sm text-slate-600">{label} projects</p><p className="mt-2 text-3xl font-black text-slate-900">{count ?? "â€”"}</p></article>)}
             </div>
             <div className="grid gap-5 lg:grid-cols-2">
               <article className="card p-6">
                 <h2 className="font-black">Financial summary</h2>
                 <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                  <div><dt className="text-slate-500">Agreed</dt><dd className="mt-1 font-black">{overview ? money(overview.financials.agreed) : "—"}</dd></div>
-                  <div><dt className="text-slate-500">Received</dt><dd className="mt-1 font-black text-emerald-700">{overview ? money(overview.financials.received) : "—"}</dd></div>
-                  <div><dt className="text-slate-500">Pending</dt><dd className="mt-1 font-black text-[#BE185D]">{overview ? money(overview.financials.pending) : "—"}</dd></div>
+                  <div><dt className="text-slate-500">Agreed</dt><dd className="mt-1 font-black">{overview ? money(overview.financials.agreed) : "â€”"}</dd></div>
+                  <div><dt className="text-slate-500">Received</dt><dd className="mt-1 font-black text-emerald-700">{overview ? money(overview.financials.received) : "â€”"}</dd></div>
+                  <div><dt className="text-slate-500">Pending</dt><dd className="mt-1 font-black text-[#BE185D]">{overview ? money(overview.financials.pending) : "â€”"}</dd></div>
                 </dl>
               </article>
               <article className="card p-6">
@@ -266,7 +269,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
         )}
 
         {activeTab === "inquiries" && <InquiryQueue inquiries={inquiries} members={members} refresh={refreshCurrentTab} run={run} loaded={statuses.inquiries.state === "success"} />}
-        {activeTab === "projects" && <ProjectsModule projects={projects} members={members} run={run} loaded={statuses.projects.state === "success"} onSaved={handleProjectSaved} />}
+        {activeTab === "projects" && <ProjectsModule projects={projects} members={members} run={run} loaded={statuses.projects.state === "success"} onSaved={handleProjectSaved} onReceipt={setReceipt} />}
         {activeTab === "team" && <TeamModule members={members} run={run} />}
         {activeTab === "settings" && <SettingsModule founderName={founderName} run={run} />}
         {activeTab === "audit" && (
@@ -286,6 +289,7 @@ export function AdminDashboard({ founderName, onSignOut }: { founderName: string
           </section>
         )}
       </div>
+      {receipt && <PaymentReceiptModal project={receipt.project} payment={receipt.payment} totalReceived={receipt.totalReceived} close={() => setReceipt(null)} />}
     </main>
   );
 }
@@ -308,11 +312,11 @@ function InquiryQueue({ inquiries, members, refresh, run, loaded }: {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p aria-label={`Inquiry reference ${item.reference_code || item.id}`} className="font-mono text-xs font-black text-blue-800">{item.reference_code || item.id}</p>
-              <h2 className="mt-1 font-black">{item.name} · {item.project_type}</h2>
-              <p className="text-sm text-slate-600">{item.email} · {item.phone}</p>
+              <h2 className="mt-1 font-black">{item.name} Â· {item.project_type}</h2>
+              <p className="text-sm text-slate-600">{item.email} Â· {item.phone}</p>
               <p className="mt-2 text-sm text-slate-700">{item.description || "No description provided."}</p>
               <p className="mt-1 text-xs text-slate-500">
-                {item.budget_range ? `${item.budget_range} · ` : ""}{item.timeline} · {new Date(item.created_at).toLocaleString()}
+                {item.budget_range ? `${item.budget_range} Â· ` : ""}{item.timeline} Â· {new Date(item.created_at).toLocaleString()}
               </p>
             </div>
             <span className={`rounded-full px-3 py-1 text-xs font-bold ${inquiryStatusClass(item.status)}`}>{item.status}</span>
@@ -353,12 +357,13 @@ function InquiryQueue({ inquiries, members, refresh, run, loaded }: {
   );
 }
 
-function ProjectsModule({ projects, members, run, loaded, onSaved }: {
+function ProjectsModule({ projects, members, run, loaded, onSaved, onReceipt }: {
   projects: AdminProject[];
   members: AdminTeamMember[];
-  run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[]) => Promise<boolean>;
+  run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[], onSuccess?: (result: unknown) => void) => Promise<boolean>;
   loaded: boolean;
   onSaved: (message: string, projectId?: string) => void;
+  onReceipt: (receipt: { project: AdminProject; payment: AdminProject["payments"][number]; totalReceived: number }) => void;
 }) {
   const emptyProject = () => ({ name: "", client_name: "", owner_founder: "", start_date: "", target_end_date: "", status: "Beginning" as AdminProject["status"], agreed_amount: 0 });
   const [newProject, setNewProject] = useState(emptyProject);
@@ -404,7 +409,7 @@ function ProjectsModule({ projects, members, run, loaded, onSaved }: {
       <div className="card grid gap-3 p-5 sm:grid-cols-3" aria-label="Projects financial summary">
         <div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Total Agreed</p><p className="mt-1 text-2xl font-black">{money(financials.agreed)}</p></div>
         <div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Total Received</p><p className="mt-1 text-2xl font-black text-emerald-700">{money(financials.received)}</p></div>
-        <div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Total Pending</p><p className="mt-1 text-2xl font-black text-[#BE185D]">{money(financials.agreed - financials.received)}</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-wide text-slate-500">Total Pending</p><p className="mt-1 text-2xl font-black text-[#BE185D]">{money(Math.max(0, financials.agreed - financials.received))}</p></div>
       </div>
       <form id="create-project-form" className="card grid gap-3 p-5 md:grid-cols-3" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.createAdminProject(newProject), reload).then((saved) => { if (saved) { setNewProject(emptyProject()); onSaved("Project created successfully."); } }); }}>
         <h2 className="md:col-span-3 font-black">Create project</h2>
@@ -431,23 +436,79 @@ function ProjectsModule({ projects, members, run, loaded, onSaved }: {
         const payment = payments[project.id] ?? { amount: 0, date: "", mode: "Bank transfer", note: "", founder: founderOptionValue(project.owner_founder, founderOptions) };
         const badge = deadline(project);
         const received = project.payments.length ? project.payments.reduce((sum, item) => sum + Number(item.amount || 0), 0) : project.received_amount;
+        const remaining = Math.max(0, Number(project.agreed_amount || 0) - Number(received || 0));
         return <article id={`project-${project.id}`} key={project.id} className="card p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-black text-slate-900">{project.name}</h2><p className="text-sm text-slate-600">{project.client_name} ? {project.owner_founder}</p><p className="mt-1 text-xs text-slate-500">Timeline: {project.start_date} ? {project.target_end_date}</p></div><div className="flex flex-wrap gap-2"><span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-900">{project.status}</span><span className={`rounded-full px-3 py-1 text-xs font-bold ${badge.className}`}>{badge.label}</span></div></div>
           <form className="grid gap-3 border-b border-blue-100 pb-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.updateAdminProject(project.id, draft), reload).then((saved) => { if (saved) { setProjectDrafts((current) => { const next = { ...current }; delete next[project.id]; return next; }); onSaved(`${project.name} saved successfully.`, project.id); } }); }}>
             <label className="text-xs font-bold">Project name<input className="input mt-1" required value={draft.name} onChange={(event) => updateDraft({ name: event.target.value })} /></label><label className="text-xs font-bold">Client name<input className="input mt-1" required value={draft.client_name} onChange={(event) => updateDraft({ client_name: event.target.value })} /></label>
             <label className="text-xs font-bold">Owner founder<select className="input mt-1" required value={founderOptionValue(draft.owner_founder, founderOptions)} onChange={(event) => updateDraft({ owner_founder: event.target.value })}><option value="">Assign founder</option>{founderOptions.map((member) => <option key={member.id} value={member.email}>{member.name} ({member.email})</option>)}</select></label><label className="text-xs font-bold">Lifecycle<select className="input mt-1" value={draft.status} onChange={(event) => updateDraft({ status: event.target.value as AdminProject["status"] })}>{["Beginning", "In Progress", "Completed"].map((status) => <option key={status}>{status}</option>)}</select></label>
             <label className="text-xs font-bold">Start date<input className="input mt-1" required type="date" value={draft.start_date} onChange={(event) => updateDraft({ start_date: event.target.value })} /></label><label className="text-xs font-bold">Target end date<input className="input mt-1" required min={draft.start_date || undefined} type="date" value={draft.target_end_date} onChange={(event) => updateDraft({ target_end_date: event.target.value })} /></label>
-            <label className="text-xs font-bold">Agreed amount<input className="input mt-1" required type="number" min="0" value={draft.agreed_amount} onChange={(event) => updateDraft({ agreed_amount: Number(event.target.value) })} /></label><div className="flex flex-wrap items-end gap-2"><div className="min-w-0 flex-1 rounded-lg bg-blue-50/70 p-3 text-sm"><p>Received: {money(received)}</p><p className="font-bold text-[#BE185D]">Pending: {money(project.agreed_amount - received)}</p></div><button className="btn-primary" type="submit">Save changes</button></div>
+            <label className="text-xs font-bold">Agreed amount<input className="input mt-1" required type="number" min="0" value={draft.agreed_amount} onChange={(event) => updateDraft({ agreed_amount: Number(event.target.value) })} /></label><div className="flex flex-wrap items-end gap-2"><div className="min-w-0 flex-1 rounded-lg bg-blue-50/70 p-3 text-sm"><p>Received: {money(received)}</p><p className="font-bold text-[#BE185D]">Remaining Balance: {money(remaining)}</p>{remaining === 0 && <p className="font-bold text-emerald-700">Settled</p>}</div><button className="btn-primary" type="submit">Save changes</button></div>
           </form>
-          <details className="mt-4 border-t border-blue-100 pt-3"><summary className="cursor-pointer text-sm font-bold text-blue-800">Add financial ledger entry</summary><form className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(event) => { event.preventDefault(); void run("projects", () => api.addProjectPayment(project.id, payment), reload).then((saved) => { if (saved) { setPayments((current) => { const next = { ...current }; delete next[project.id]; return next; }); onSaved(`Payment recorded for ${project.name}.`, project.id); } }); }}>
-            <input className="input" required type="number" min="0.01" step="0.01" placeholder="Amount" value={payment.amount || ""} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, amount: Number(event.target.value) } })} /><input className="input" required type="date" aria-label="Payment date" value={payment.date} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, date: event.target.value } })} />
-            <select className="input" value={payment.mode} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, mode: event.target.value } })}><option>Bank transfer</option><option>Cash</option><option>UPI</option><option>Other</option></select><select className="input" required value={founderOptionValue(payment.founder, founderOptions)} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, founder: event.target.value } })}><option value="">Founder</option>{founderOptions.map((member) => <option key={member.id} value={member.email}>{member.name} ({member.email})</option>)}</select><input className="input" placeholder="Note" value={payment.note} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, note: event.target.value } })} /><button className="btn-primary sm:col-span-2 lg:col-span-5" type="submit">Record payment</button>
-          </form>{project.payments.length > 0 ? <ul className="mt-3 divide-y divide-blue-100 text-sm">{project.payments.map((entry) => <li key={entry.id} className="py-2">{money(entry.amount)} ? {entry.date} ? {entry.mode} ? {entry.founder} {entry.note && `? ${entry.note}`}</li>)}</ul> : <p className="mt-3 text-sm text-slate-600">No payment entries recorded yet.</p>}</details>
+          <details className="mt-4 border-t border-blue-100 pt-3"><summary className="cursor-pointer text-sm font-bold text-blue-800">Add financial ledger entry</summary>
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm"><span className="font-bold">Remaining Balance: {money(remaining)}</span>{remaining === 0 ? <span className="rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-800">Settled</span> : <><button type="button" className="btn-outline" onClick={() => setPayments({ ...payments, [project.id]: { ...payment, amount: remaining } })}>Prefill remaining</button><button type="button" className="btn-outline" onClick={() => setPayments({ ...payments, [project.id]: { ...payment, amount: Math.round(remaining * 0.5 * 100) / 100 } })}>Prefill 50%</button><button type="button" className="btn-outline" onClick={() => setPayments({ ...payments, [project.id]: { ...payment, amount: Math.round(remaining * 0.25 * 100) / 100 } })}>Prefill 25%</button></>}</div>
+            <form className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5" onSubmit={(event) => { event.preventDefault(); const submitted = { ...payment, founder: founderOptionValue(payment.founder, founderOptions) }; void run("projects", () => api.addProjectPayment(project.id, submitted), reload, (result) => { if (isAdminProject(result)) { const savedProject = result; const ledgerPayment = [...savedProject.payments].reverse().find((item) => Number(item.amount) === Number(submitted.amount) && item.date === submitted.date) ?? { id: `ASV-${Date.now()}`, ...submitted }; const totalReceived = savedProject.payments.reduce((sum, item) => sum + Number(item.amount || 0), 0); onReceipt({ project: savedProject, payment: ledgerPayment, totalReceived: totalReceived || received + Number(submitted.amount) }); } }).then((saved) => { if (saved) { setPayments((current) => { const next = { ...current }; delete next[project.id]; return next; }); onSaved(`Payment recorded for ${project.name}.`, project.id); } }); }}>
+              <label className="text-xs font-bold">Amount<input className="input mt-1" required type="number" min="0.01" step="0.01" value={payment.amount || ""} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, amount: Number(event.target.value) } })} /></label><label className="text-xs font-bold">Payment date<input className="input mt-1" required type="date" value={payment.date} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, date: event.target.value } })} /></label>
+              <label className="text-xs font-bold">Payment mode<select className="input mt-1" required value={payment.mode} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, mode: event.target.value } })}><option>Bank transfer</option><option>Cash</option><option>UPI</option><option>Other</option></select></label><label className="text-xs font-bold">Received by<select className="input mt-1" required value={founderOptionValue(payment.founder, founderOptions)} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, founder: event.target.value } })}><option value="">Select founder</option>{founderOptions.map((member) => <option key={member.id} value={member.email}>{member.name}</option>)}</select></label><label className="text-xs font-bold">Note (optional)<input className="input mt-1" value={payment.note} onChange={(event) => setPayments({ ...payments, [project.id]: { ...payment, note: event.target.value } })} /></label><button className="btn-primary sm:col-span-2 lg:col-span-5" type="submit">Record payment</button>
+            </form>{project.payments.length > 0 ? <ul className="mt-3 divide-y divide-blue-100 text-sm">{project.payments.map((entry) => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span>{money(entry.amount)} | {entry.date} | {entry.mode} | {entry.founder} {entry.note && `| ${entry.note}`}</span><button className="btn-outline" type="button" onClick={() => onReceipt({ project, payment: entry, totalReceived: received })}>View receipt</button></li>)}</ul> : <p className="mt-3 text-sm text-slate-600">No payment entries recorded yet.</p>}</details>
           <div className="mt-4 flex flex-wrap gap-2"><button type="button" className="btn-outline" onClick={() => cloneProject(project)}>Duplicate</button><button type="button" className="btn-outline text-red-700" onClick={() => { if (window.confirm(`Delete ${project.name}?`)) void run("projects", () => api.deleteAdminProject(project.id), reload); }}>Delete project</button></div>
         </article>;
       })}
     </section>
   );
+}
+
+function PaymentReceiptModal({ project, payment, totalReceived, close }: {
+  project: AdminProject;
+  payment: AdminProject["payments"][number];
+  totalReceived: number;
+  close: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const receiptId = payment.id.startsWith("ASV-") ? payment.id : `ASV-${payment.id}`;
+  const remaining = Math.max(0, Number(project.agreed_amount || 0) - Number(totalReceived || 0));
+  const summary = [
+    "AsvaTech Payment Receipt",
+    `Receipt ID: ${receiptId}`,
+    `Project: ${project.name}`,
+    `Client: ${project.client_name}`,
+    `Payment date: ${payment.date}`,
+    `Received by: ${payment.founder}`,
+    `Payment mode: ${payment.mode}`,
+    `Agreed Amount: ${money(project.agreed_amount)}`,
+    `Amount Paid Now: ${money(payment.amount)}`,
+    `Total Received: ${money(totalReceived)}`,
+    `Remaining Balance Due: ${money(remaining)}`,
+    `Note: ${payment.note || "—"}`,
+  ].join("\n");
+  const copySummary = async () => {
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return <div className="payment-receipt-print-root fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="payment-receipt-title">
+    <div className="w-full max-w-2xl rounded-2xl bg-white p-4 shadow-2xl sm:p-6">
+      <div className="receipt-screen-actions mb-3 flex justify-end gap-2"><button type="button" className="btn-outline" onClick={() => void copySummary()}><Copy size={16} />{copied ? "Copied" : "Copy Receipt Summary"}</button><button type="button" className="btn-primary" onClick={() => window.print()}><Printer size={16} />Print Receipt</button><button type="button" className="icon-button" onClick={close} aria-label="Close receipt"><X size={18} /></button></div>
+      <article className="receipt-print-content overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm">
+        <header className="receipt-brand-header flex flex-wrap items-center justify-between gap-4 bg-[#0F172A] px-6 py-5 text-white sm:px-8">
+          <div className="flex items-center gap-3"><img src="/asvatech-logo.png" alt="" className="h-10 w-10 rounded-lg bg-white object-contain p-1" /><div><p className="text-xl font-black tracking-tight">AsvaTech</p><p className="text-xs font-semibold text-cyan-100">Payment Receipt / Bill</p></div></div>
+          <div className="text-right text-xs leading-5 text-slate-200"><p>contact@asvatech.com</p><p>WhatsApp: {WHATSAPP_ONLY}</p><a href={OFFICIAL_CHANNELS.whatsapp} className="receipt-contact-link">WhatsApp channel</a></div>
+        </header>
+        <div className="h-1.5 bg-gradient-to-r from-[#2563EB] via-[#06B6D4] to-[#0EA5A4]" />
+        <div className="space-y-6 p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-[.16em] text-[#0EA5A4]">Payment received</p><h2 id="payment-receipt-title" className="mt-1 text-2xl font-black text-[#0F172A]">Thank you for your payment</h2></div><div className="text-right text-sm"><p className="font-bold text-slate-500">Receipt ID</p><p className="font-mono font-black text-[#2563EB]">{receiptId}</p><p className="mt-1 font-semibold">{payment.date}</p></div></div>
+          <div className="grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2"><div><p className="receipt-field-label">Project</p><p className="font-bold">{project.name}</p></div><div><p className="receipt-field-label">Client</p><p className="font-bold">{project.client_name}</p></div><div><p className="receipt-field-label">Received by</p><p className="font-bold">{payment.founder}</p></div><div><p className="receipt-field-label">Payment mode</p><p className="font-bold">{payment.mode}</p></div>{payment.note && <div className="sm:col-span-2"><p className="receipt-field-label">Note</p><p className="font-medium">{payment.note}</p></div>}</div>
+          <dl className="divide-y divide-slate-200 border-y border-slate-200"><div className="flex justify-between gap-3 py-3"><dt className="font-semibold text-slate-600">Agreed Amount</dt><dd className="font-bold">{money(project.agreed_amount)}</dd></div><div className="flex justify-between gap-3 py-3"><dt className="font-semibold text-slate-600">Amount Paid Now</dt><dd className="font-black text-[#0EA5A4]">{money(payment.amount)}</dd></div><div className="flex justify-between gap-3 py-3"><dt className="font-semibold text-slate-600">Total Received</dt><dd className="font-bold">{money(totalReceived)}</dd></div><div className="flex justify-between gap-3 py-3"><dt className="font-bold text-[#0F172A]">Remaining Balance Due (Pending)</dt><dd className="font-black text-[#2563EB]">{money(remaining)}</dd></div></dl>
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-slate-300 pt-4 text-xs text-slate-500"><span>Thank you for choosing AsvaTech.</span><span>contact@asvatech.com · WhatsApp {WHATSAPP_ONLY}</span></footer>
+        </div>
+      </article>
+    </div>
+  </div>;
 }
 
 function TeamModule({ members, run }: { members: AdminTeamMember[]; run: (key: ModuleKey, action: () => Promise<unknown>, reload?: ModuleKey[]) => Promise<boolean> }) {

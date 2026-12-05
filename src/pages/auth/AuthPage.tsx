@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../../components/layout/SiteChrome'
 import { LiveOtpModal, useBackendAuth } from '../../features/auth/AuthLive'
 import { clearAuthToken } from '../../services/api'
-import { WHATSAPP_ONLY } from '../../config/site'
+import { COMPANY_EMAIL, OFFICIAL_CHANNELS, WHATSAPP_ONLY } from '../../config/site'
 import { isFounderEmail } from '../../shared/utils/value'
 
 export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' | 'register' | 'forgot'; founderOnly?: boolean }) {
@@ -22,7 +22,7 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
     if (founderOnly) localStorage.setItem('asvatech_admin_email', email.trim().toLowerCase())
     navigate(founderOnly ? '/admin' : isFounderEmail(email) ? '/workspace' : '/client-portal')
   }
-  const { loading, connecting, authError, authNotice, pendingEmail, otpPurpose, devOtp, otpOpen, setOtpOpen, handleAuthSubmit } = useBackendAuth(navigateForAccount)
+  const { loading, authError, authNotice, pendingEmail, otpPurpose, devOtp, otpOpen, setOtpOpen, handleAuthSubmit } = useBackendAuth(navigateForAccount)
   const submit = (e: FormEvent) => {
     const form = e.currentTarget as HTMLFormElement
     const emailInput = form.querySelector<HTMLInputElement>('input[type="email"]')
@@ -31,8 +31,8 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
   }
 
   return (
-    <section className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex flex-col justify-between border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F0F9FF] to-[#FDF2F8] p-8 text-slate-900 lg:border-b-0 lg:border-r lg:p-14">
+    <section className="auth-page grid min-h-screen lg:grid-cols-2">
+      <div className="auth-promo-panel flex flex-col justify-between border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F0F9FF] to-[#FDF2F8] p-8 text-slate-900 lg:border-b-0 lg:border-r lg:p-14">
         <div>
           <BrandLogo light />
           <h1 className="mt-12 max-w-md text-4xl font-black leading-tight sm:text-5xl">
@@ -47,17 +47,18 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
             <li className="flex items-center gap-3"><ShieldCheck size={18} className="text-[#BE185D]" /> Account-specific access</li>
           </ul>
         </div>
-        <p className="text-xs font-semibold text-slate-600">
-          WhatsApp only: {WHATSAPP_ONLY}
+        <p className="auth-promo-contact text-xs font-semibold text-slate-700">
+          <a href={`mailto:${COMPANY_EMAIL === 'asvatech4@gmail.com' ? 'contact@asvatech.com' : COMPANY_EMAIL}`}>contact@asvatech.com</a><br />
+          <a href={OFFICIAL_CHANNELS.whatsapp}>WhatsApp: {WHATSAPP_ONLY}</a>
         </p>
       </div>
 
-      <div className="flex flex-col justify-between bg-gradient-to-br from-white/95 via-[#F8FBFF]/95 to-[#FDF2F8]/90 p-8 lg:p-12">
+      <div className="auth-form-panel flex flex-col justify-between bg-gradient-to-br from-white/95 via-[#F8FBFF]/95 to-[#FDF2F8]/90 p-8 lg:p-12">
         <div className="flex justify-end text-xs font-bold text-slate-600">
           <Link to="/" className="text-blue-700 hover:underline">Back to Home</Link>
         </div>
 
-        <div className="mx-auto my-6 w-full max-w-md rounded-2xl border border-blue-100 bg-white/90 p-7 shadow-sm backdrop-blur">
+        <div className={`founder-access-card mx-auto my-6 w-full max-w-md rounded-2xl border border-blue-100 bg-white/90 p-7 shadow-sm backdrop-blur ${founderOnly ? 'is-founder-access' : ''}`}>
           {mode === 'forgot' ? (
             <>
               <h2 className="text-2xl font-black text-slate-900">Reset your password</h2>
@@ -153,13 +154,8 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
                 {authNotice && <p className="asva-pop-in text-xs font-bold text-blue-700">{authNotice}</p>}
                 {authError && <p role="alert" className="asva-pop-in text-xs font-bold text-red-600">{authError}</p>}
                 {founderError && <p role="alert" className="asva-pop-in text-xs font-bold text-red-600">{founderError}</p>}
-                {connecting && founderOnly && (
-                  <p role="status" className="text-sm font-semibold text-blue-700" aria-live="polite">
-                    Connecting to server… This can take up to 45 seconds while the service starts.
-                  </p>
-                )}
                 <button disabled={loading} aria-busy={loading} className="btn-primary w-full" type="submit">
-                  {loading ? (founderOnly ? 'Connecting to server…' : 'Please wait…') : <>Sign In <ArrowRight className="action-arrow" size={16} /></>}
+                  {loading ? 'Please wait…' : <>Sign In <ArrowRight className="action-arrow" size={16} /></>}
                 </button>
               </form>
 

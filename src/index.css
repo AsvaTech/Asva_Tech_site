@@ -634,3 +634,36 @@ html[data-theme="dark"] .admin-deadline-track, html[data-theme="dark"] .admin-de
 html[data-theme="dark"] .admin-deadline-soon { border-color: #92400E; background: #78350F; color: #FDE68A; }
 html[data-theme="dark"] .admin-deadline-overdue { border-color: #9F1239; background: #881337; color: #FECDD3; }
 html[data-theme="dark"] .admin-deadline-unknown { border-color: #475569; background: #1E293B; color: #CBD5E1; }
+
+.auth-promo-panel { color: #0F172A; }
+.auth-promo-panel h1 { color: #0F172A; }
+.auth-promo-panel p, .auth-promo-panel li, .auth-promo-contact { color: #334155; }
+.auth-promo-contact a { text-underline-offset: 3px; }
+.auth-form-panel { color: #0F172A; }
+.founder-access-card { border-color: #CBD5E1; background: #FFFFFF; color: #0F172A; box-shadow: 0 18px 45px rgba(15, 23, 42, .1); }
+.receipt-field-label { color: #64748B; font-size: .68rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.receipt-contact-link { color: #67E8F9; text-decoration: underline; text-underline-offset: 2px; }
+.case-study-preview-card, .case-study-audit-card { border: 1px solid var(--asva-border); border-radius: 14px; background: var(--asva-subtle-surface); padding: .75rem; }
+.case-study-preview-card .project-visual { background: var(--asva-surface-raised); }
+html[data-theme="dark"] .auth-promo-panel { border-color: var(--asva-border); background: linear-gradient(135deg, #0F172A, #142343, #102A43) !important; color: #F8FAFC; }
+html[data-theme="dark"] .auth-promo-panel h1 { color: #F8FAFC; }
+html[data-theme="dark"] .auth-promo-panel p, html[data-theme="dark"] .auth-promo-panel li, html[data-theme="dark"] .auth-promo-contact { color: #CBD5E1; }
+html[data-theme="dark"] .auth-form-panel { background: linear-gradient(135deg, #0B1422, #10243A, #142343) !important; }
+html[data-theme="dark"] .founder-access-card { border-color: #334155; background: #0F172A !important; color: #F8FAFC; box-shadow: 0 20px 55px rgba(0, 0, 0, .34); }
+html[data-theme="dark"] .case-study-modal .case-study-preview-card,
+html[data-theme="dark"] .case-study-modal .case-study-audit-card { border-color: rgba(148, 163, 184, .28); background: #0F172A; color: #E2E8F0; }
+html[data-theme="dark"] .case-study-modal .case-study-preview-card .project-visual { border-color: #334155; background: #142343; }
+html[data-theme="dark"] .case-study-modal .case-study-modal-tech-pill { border: 1px solid #334155; background: #142343 !important; color: #E2E8F0 !important; }
+
+@media print {
+  @page { size: auto; margin: 14mm; }
+  html, body { width: 100%; height: auto; overflow: visible !important; background: #FFFFFF !important; }
+  body * { visibility: hidden !important; }
+  .payment-receipt-print-root { position: fixed !important; inset: 0 !important; display: block !important; overflow: visible !important; padding: 0 !important; background: #FFFFFF !important; }
+  .payment-receipt-print-root, .payment-receipt-print-root * { visibility: visible !important; }
+  .payment-receipt-print-root > div { width: 100% !important; max-width: none !important; padding: 0 !important; box-shadow: none !important; }
+  .receipt-print-content { width: 100% !important; overflow: visible !important; border: 1px solid #CBD5E1 !important; box-shadow: none !important; print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }
+  .receipt-screen-actions { display: none !important; }
+  .receipt-brand-header { background: #0F172A !important; color: #FFFFFF !important; print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important; }
+  .receipt-contact-link { color: #67E8F9 !important; }
+}

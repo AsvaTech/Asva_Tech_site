@@ -4,14 +4,12 @@ import { api, ApiError, setAuthToken } from "../../services/api";
 
 export function useBackendAuth(onAuthenticated: (email: string) => void) {
   const [loading, setLoading] = useState(false);
-  const [connecting, setConnecting] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState("");
   const [otpPurpose, setOtpPurpose] = useState<"register" | "reset_password">("register");
   const [devOtp, setDevOtp] = useState<string | null>(null);
   const [otpOpen, setOtpOpen] = useState(false);
-  const connectingTimer = useRef<number | null>(null);
 
   const handleAuthSubmit = async (
     e: FormEvent,
@@ -23,8 +21,6 @@ export function useBackendAuth(onAuthenticated: (email: string) => void) {
     setAuthError(null);
     setAuthNotice(null);
     setLoading(true);
-    setConnecting(false);
-    connectingTimer.current = window.setTimeout(() => setConnecting(true), 700);
     const form = e.currentTarget as HTMLFormElement;
     const inputs = Array.from(form.querySelectorAll("input"));
     const emailInput = inputs.find((i) => i.type === "email") as HTMLInputElement | undefined;
@@ -78,16 +74,12 @@ export function useBackendAuth(onAuthenticated: (email: string) => void) {
             : "Authentication failed",
       );
     } finally {
-      if (connectingTimer.current !== null) window.clearTimeout(connectingTimer.current);
-      connectingTimer.current = null;
-      setConnecting(false);
       setLoading(false);
     }
   };
 
   return {
     loading,
-    connecting,
     authError,
     authNotice,
     pendingEmail,
