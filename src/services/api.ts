@@ -190,6 +190,33 @@ export type AdminAuditLog = {
 };
 
 const ADMIN_PROJECT_STATUSES = ["Beginning", "In Progress", "Completed"] as const;
+const FOUNDER_EMAILS: Record<string, string> = {
+  abhayrajeshpatle: "abhayp.asvatech@gmail.com",
+  shubhamsharnagate: "shubham.asvatech@gmail.com",
+  aniketpatil: "mraniketpatil64@gmail.com",
+  vedantskharabe: "vedant.asvatech@gmail.com",
+};
+
+function normalizeProjectStatus(value: unknown): AdminProject["status"] {
+  const key = String(value ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+  if (key === "beginning") return "Beginning";
+  if (key === "inprogress") return "In Progress";
+  if (key === "completed") return "Completed";
+  throw new Error("Choose a valid project lifecycle stage.");
+}
+
+function validIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function normalizeFounderIdentity(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  const displayEmail = raw.match(/\(([^()]*)\)\s*$/)?.[1];
+  const identity = (displayEmail || raw).trim();
+  return FOUNDER_EMAILS[normalizedKey(identity)] ?? identity;
+}
 
 type JsonRecord = Record<string, unknown>;
 
@@ -251,17 +278,7 @@ function collectionItems<T>(value: unknown, aliases: string[]): T[] {
 }
 
 function normalizeProjects(value: unknown): AdminProject[] {
-  return collectionItems<JsonRecord>(value, ["projects"]).map((project) => ({
-    ...project,
-    payments: collectionItems(project, [
-      "payments",
-      "payment_history",
-      "paymentHistory",
-      "payment_records",
-      "paymentRecords",
-      "ledger",
-    ]),
-  })) as AdminProject[];
+  return collectionItems<JsonRecord>(value, ["projects"]).map(normalizeAdminProject);
 }
 
 function normalizeAdminProject(value: unknown): AdminProject {
@@ -276,8 +293,8 @@ function normalizeAdminProject(value: unknown): AdminProject {
     id: String(id),
     name: String(field(project, ["name", "project_name", "projectName"]) ?? ""),
     client_name: String(field(project, ["client_name", "clientName"]) ?? ""),
-    owner_founder: String(field(project, ["owner_founder", "ownerFounder", "founder"]) ?? ""),
-    status: String(field(project, ["status", "lifecycle", "stage"]) ?? "Beginning") as AdminProject["status"],
+    owner_founder: normalizeFounderIdentity(field(project, ["owner_founder", "ownerFounder", "founder"])),
+    status: (() => { try { return normalizeProjectStatus(field(project, ["status", "lifecycle", "stage"])); } catch { return "Beginning"; } })(),
     start_date: String(field(project, ["start_date", "startDate"]) ?? ""),
     target_end_date: String(field(project, ["target_end_date", "targetEndDate"]) ?? ""),
     agreed_amount: summaryNumber(field(project, ["agreed_amount", "agreedAmount"])),
@@ -289,7 +306,9 @@ function normalizeAdminProject(value: unknown): AdminProject {
 
 function cleanFounderEmail(value: string): string {
   const displayEmail = value.match(/\(([^()]*)\)\s*$/)?.[1];
-  const email = (displayEmail || value).trim().toLowerCase();
+  const raw = (displayEmail || value).trim().toLowerCase();
+  const identity = normalizedKey(raw);
+  const email = FOUNDER_EMAILS[identity] ?? raw;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     throw new Error("Select a founder with a valid email address.");
   }
@@ -302,7 +321,7 @@ function cleanProjectPayload(payload: Partial<AdminProject>): Partial<AdminProje
   const ownerFounder = payload.owner_founder === undefined ? "" : cleanFounderEmail(payload.owner_founder);
   const startDate = payload.start_date?.trim() ?? "";
   const targetEndDate = payload.target_end_date?.trim() ?? "";
-  const status = payload.status;
+  const status = payload.status === undefined ? undefined : normalizeProjectStatus(payload.status);
   const normalizedAmount = Number(String(payload.agreed_amount ?? "").trim().replace(/^0+(?=\d)/, ""));
 
   if (!name || !clientName || !ownerFounder || !startDate || !targetEndDate) {
@@ -311,8 +330,7 @@ function cleanProjectPayload(payload: Partial<AdminProject>): Partial<AdminProje
   if (payload.agreed_amount === undefined || !Number.isFinite(normalizedAmount)) {
     throw new Error("Enter a valid agreed amount.");
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(targetEndDate)
-    || !Number.isFinite(Date.parse(startDate)) || !Number.isFinite(Date.parse(targetEndDate)) || targetEndDate < startDate) {
+  if (!validIsoDate(startDate) || !validIsoDate(targetEndDate) || targetEndDate < startDate) {
     throw new Error("Enter valid project dates and ensure the target date is not before the start date.");
   }
   if (!status || !ADMIN_PROJECT_STATUSES.includes(status)) {
@@ -329,7 +347,8 @@ function cleanProjectPayload(payload: Partial<AdminProject>): Partial<AdminProje
     owner_founder: ownerFounder,
     start_date: startDate,
     target_end_date: targetEndDate,
-    status,
+    // The admin API validates the canonical snake_case enum values.
+    status: (status.toLowerCase().replace(/\s+/g, "_") as unknown) as AdminProject["status"],
     agreed_amount: normalizedAmount,
   };
 }
@@ -338,7 +357,7 @@ function cleanPaymentPayload(payload: Omit<AdminProject["payments"][number], "id
   const amount = Number(String(payload.amount).trim().replace(/^0+(?=\d)/, ""));
   const date = payload.date.trim();
   const mode = payload.mode.trim();
-  if (!Number.isFinite(amount) || amount <= 0 || !date || !Number.isFinite(Date.parse(date)) || !mode) {
+  if (!Number.isFinite(amount) || amount <= 0 || !validIsoDate(date) || !mode) {
     throw new Error("Enter a valid payment amount, date, and method.");
   }
   return { ...payload, amount, date, mode, founder: cleanFounderEmail(payload.founder), note: payload.note?.trim() ?? "" };
