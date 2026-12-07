@@ -634,3 +634,53 @@ html[data-theme="dark"] .admin-deadline-track, html[data-theme="dark"] .admin-de
 html[data-theme="dark"] .admin-deadline-soon { border-color: #92400E; background: #78350F; color: #FDE68A; }
 html[data-theme="dark"] .admin-deadline-overdue { border-color: #9F1239; background: #881337; color: #FECDD3; }
 html[data-theme="dark"] .admin-deadline-unknown { border-color: #475569; background: #1E293B; color: #CBD5E1; }
+
+/* Auth routes use their own semantic panels so utility gradients cannot wash out dark mode. */
+html[data-theme="dark"] .auth-page .auth-promo-panel {
+  color: #F8FAFC !important;
+  border-color: #334155 !important;
+  background: linear-gradient(135deg, #0F172A, #142343, #102A43) !important;
+}
+html[data-theme="dark"] .auth-page .auth-form-panel {
+  color: #F8FAFC !important;
+  background: linear-gradient(135deg, #0B1422, #10243A, #142343) !important;
+}
+html[data-theme="dark"] .auth-page .auth-promo-panel h1,
+html[data-theme="dark"] .auth-page .founder-access-card h2,
+html[data-theme="dark"] .auth-page .founder-access-card legend { color: #F8FAFC !important; }
+html[data-theme="dark"] .auth-page .auth-promo-panel p,
+html[data-theme="dark"] .auth-page .auth-promo-panel li,
+html[data-theme="dark"] .auth-page .auth-form-panel > div:first-child,
+html[data-theme="dark"] .auth-page .founder-access-card p,
+html[data-theme="dark"] .auth-page .founder-access-card label,
+html[data-theme="dark"] .auth-page .founder-access-card legend { color: #CBD5E1 !important; }
+html[data-theme="dark"] .auth-page .auth-promo-panel li svg { color: #67E8F9 !important; }
+html[data-theme="dark"] .auth-page .auth-form-panel a { color: #93C5FD; }
+html[data-theme="dark"] .auth-page .founder-access-card {
+  color: #F8FAFC !important;
+  border-color: #334155 !important;
+  background: #0F172A !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .32);
+}
+html[data-theme="dark"] .auth-page .founder-access-card .text-slate-900 { color: #F8FAFC !important; }
+html[data-theme="dark"] .auth-page .input {
+  color: #F8FAFC !important;
+  border-color: #475569 !important;
+  background: #0B1422 !important;
+}
+html[data-theme="dark"] .auth-page .input::placeholder { color: #94A3B8 !important; }
+html[data-theme="dark"] .auth-page fieldset { border-color: #334155 !important; background: #142343 !important; }
+html[data-theme="dark"] .auth-modal {
+  color: #F8FAFC !important;
+  border-color: #334155 !important;
+  background: linear-gradient(135deg, #0F172A, #142343, #102A43) !important;
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  .receipt-print-view, .receipt-print-view * { visibility: visible !important; }
+  .receipt-print-view { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important; max-height: none !important; overflow: visible !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; color: #111827 !important; }
+  .receipt-print-view .no-print { display: none !important; }
+  .receipt-print-view .receipt-paper { padding: 1.5rem; }
+  .receipt-print-view dt, .receipt-print-view p { color: #374151 !important; }
+}
