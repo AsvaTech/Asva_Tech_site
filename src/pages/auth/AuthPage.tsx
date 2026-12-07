@@ -31,8 +31,8 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
   }
 
   return (
-    <section className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex flex-col justify-between border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F0F9FF] to-[#FDF2F8] p-8 text-slate-900 lg:border-b-0 lg:border-r lg:p-14">
+    <section className="auth-page grid min-h-screen lg:grid-cols-2">
+      <div className="auth-promo-panel flex flex-col justify-between border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F0F9FF] to-[#FDF2F8] p-8 text-slate-900 lg:border-b-0 lg:border-r lg:p-14">
         <div>
           <BrandLogo light />
           <h1 className="mt-12 max-w-md text-4xl font-black leading-tight sm:text-5xl">
@@ -52,12 +52,12 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
         </p>
       </div>
 
-      <div className="flex flex-col justify-between bg-gradient-to-br from-white/95 via-[#F8FBFF]/95 to-[#FDF2F8]/90 p-8 lg:p-12">
+      <div className="auth-form-panel flex flex-col justify-between bg-gradient-to-br from-white/95 via-[#F8FBFF]/95 to-[#FDF2F8]/90 p-8 lg:p-12">
         <div className="flex justify-end text-xs font-bold text-slate-600">
           <Link to="/" className="text-blue-700 hover:underline">Back to Home</Link>
         </div>
 
-        <div className="mx-auto my-6 w-full max-w-md rounded-2xl border border-blue-100 bg-white/90 p-7 shadow-sm backdrop-blur">
+        <div className="founder-access-card mx-auto my-6 w-full max-w-md rounded-2xl border border-blue-100 bg-white/90 p-7 shadow-sm backdrop-blur">
           {mode === 'forgot' ? (
             <>
               <h2 className="text-2xl font-black text-slate-900">Reset your password</h2>
