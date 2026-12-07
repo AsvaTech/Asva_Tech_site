@@ -284,10 +284,22 @@ function normalizeProjects(value: unknown): AdminProject[] {
 function normalizeAdminProject(value: unknown): AdminProject {
   const project = unwrapObject(value, ["project", "data"]);
   const id = field(project, ["id", "project_id", "projectId"]);
-  const payments = collectionItems(project, ["payments", "payment_history", "paymentHistory", "payment_records", "paymentRecords", "ledger"]);
+  const payments = collectionItems<JsonRecord>(project, ["payments", "payment_history", "paymentHistory", "payment_records", "paymentRecords", "ledger"])
+    .map((payment, index) => ({
+      id: String(field(payment, ["id", "payment_id", "paymentId", "receipt_id", "receiptId"]) ?? `payment-${index + 1}`),
+      amount: summaryNumber(field(payment, ["amount", "value", "payment_amount", "paymentAmount"])),
+      date: String(field(payment, ["date", "payment_date", "paymentDate"]) ?? ""),
+      mode: String(field(payment, ["mode", "method", "payment_method", "paymentMethod"]) ?? ""),
+      note: String(field(payment, ["note", "description", "reference"]) ?? ""),
+      founder: normalizeFounderIdentity(field(payment, ["founder", "owner_founder", "ownerFounder", "received_by", "receivedBy"])),
+    }));
   if ((typeof id !== "string" && typeof id !== "number") || !String(id).trim()) {
     throw new Error("The server returned a project without an ID.");
   }
+  const agreedAmount = summaryNumber(field(project, ["agreed_amount", "agreedAmount"]));
+  const reportedReceived = summaryNumber(field(project, ["received_amount", "receivedAmount"]));
+  const receivedAmount = payments.length ? payments.reduce((total, payment) => total + payment.amount, 0) : reportedReceived;
+  const reportedPending = summaryNumber(field(project, ["pending_amount", "pendingAmount"]));
   return {
     ...(project as unknown as AdminProject),
     id: String(id),
@@ -297,10 +309,10 @@ function normalizeAdminProject(value: unknown): AdminProject {
     status: (() => { try { return normalizeProjectStatus(field(project, ["status", "lifecycle", "stage"])); } catch { return "Beginning"; } })(),
     start_date: String(field(project, ["start_date", "startDate"]) ?? ""),
     target_end_date: String(field(project, ["target_end_date", "targetEndDate"]) ?? ""),
-    agreed_amount: summaryNumber(field(project, ["agreed_amount", "agreedAmount"])),
-    received_amount: summaryNumber(field(project, ["received_amount", "receivedAmount"])),
-    pending_amount: summaryNumber(field(project, ["pending_amount", "pendingAmount"])),
-    payments: payments as AdminProject["payments"],
+    agreed_amount: agreedAmount,
+    received_amount: receivedAmount,
+    pending_amount: payments.length ? Math.max(0, agreedAmount - receivedAmount) : reportedPending,
+    payments,
   };
 }
 

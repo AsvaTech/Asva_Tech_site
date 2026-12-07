@@ -165,6 +165,8 @@ export function Contact() {
                     Thank you. Keep this inquiry reference ID for follow-up:
                   </p>
                   <p role="status" aria-label={`Inquiry reference ${referenceCode}`} className="inquiry-reference mt-3 inline-flex rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 font-mono text-lg font-black tracking-wider text-blue-800">{referenceCode}</p>
+                  <p className="mt-4 text-sm text-slate-600">We will follow up using the contact details you provided. You can also contact us with your reference:</p>
+                  <div className="mt-3 flex flex-wrap justify-center gap-2"><a className="btn-outline" href={`mailto:${COMPANY_EMAIL}?subject=${encodeURIComponent(`Inquiry ${referenceCode}`)}&body=${encodeURIComponent(`Hello AsvaTech, I am following up on inquiry ${referenceCode}.`)}`}><Mail size={16} /> Email follow-up</a><a className="btn-outline" href={`${OFFICIAL_CHANNELS.whatsapp}?text=${encodeURIComponent(`Hello AsvaTech, I am following up on inquiry ${referenceCode}.`)}`} target="_blank" rel="noreferrer">WhatsApp follow-up</a></div>
                   {scopePreview && (
                     <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs text-slate-700">
                       {scopePreview.estimated_timeline && <p><b>Estimated Timeline:</b> {scopePreview.estimated_timeline}</p>}

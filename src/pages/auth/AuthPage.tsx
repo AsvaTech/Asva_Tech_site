@@ -31,7 +31,7 @@ export function Auth({ mode = 'login', founderOnly = false }: { mode?: 'login' |
   }
 
   return (
-    <section className="grid min-h-screen lg:grid-cols-2">
+    <section className="auth-page grid min-h-screen lg:grid-cols-2">
       <div className="flex flex-col justify-between border-b border-blue-100 bg-gradient-to-br from-[#EFF6FF] via-[#F0F9FF] to-[#FDF2F8] p-8 text-slate-900 lg:border-b-0 lg:border-r lg:p-14">
         <div>
           <BrandLogo light />
