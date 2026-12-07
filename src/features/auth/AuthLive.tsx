@@ -204,7 +204,7 @@ export function LiveOtpModal({
 
   return (
     <div className="asva-modal-backdrop fixed inset-0 z-50 grid place-items-center bg-slate-950/70 p-5">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="otp-title" className="asva-modal-pop w-full max-w-md rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-pink-50 p-7 text-slate-900 shadow-2xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="otp-title" className="auth-modal asva-modal-pop w-full max-w-md rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-pink-50 p-7 text-slate-900 shadow-2xl">
         <button onClick={close} className="icon-button ml-auto grid place-items-center rounded-full text-slate-500 hover:bg-blue-50" aria-label="Close">
           <X />
         </button>

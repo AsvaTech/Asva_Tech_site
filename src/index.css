@@ -11,6 +11,21 @@
   --asva-cyan: #0891B2;
   --asva-cyan-deep: #0E7490;
   --asva-magenta: #DB2777;
+  --asva-bg: #F5F8FC;
+  --asva-surface: rgba(255, 255, 255, .96);
+  --asva-surface-raised: #FFFFFF;
+  --asva-text: #10243A;
+  --asva-muted: #475569;
+  --asva-border: rgba(16, 42, 67, .16);
+  --asva-header: rgba(248, 250, 252, .9);
+  --asva-footer: rgba(255, 255, 255, .82);
+  --asva-subtle-surface: #EDF3F9;
+  --asva-blue-text: #1D4ED8;
+  --asva-pink-text: #0E7490;
+  --asva-glow-blue: rgba(37, 99, 235, .11);
+  --asva-glow-cyan: rgba(8, 145, 178, .09);
+  --asva-glow-magenta: rgba(14, 116, 144, .07);
+  --asva-grid-line: rgba(16, 42, 67, .055);
   --asva-crimson: #BE185D;
   --asva-bg-light: linear-gradient(135deg, #F1F6FC 0%, #F8FAFC 52%, #F3F8FB 100%);
   --asva-bg-dark: linear-gradient(135deg, #0a1726e6 0%, #0a1726e6 100%);
@@ -634,3 +649,35 @@ html[data-theme="dark"] .admin-deadline-track, html[data-theme="dark"] .admin-de
 html[data-theme="dark"] .admin-deadline-soon { border-color: #92400E; background: #78350F; color: #FDE68A; }
 html[data-theme="dark"] .admin-deadline-overdue { border-color: #9F1239; background: #881337; color: #FECDD3; }
 html[data-theme="dark"] .admin-deadline-unknown { border-color: #475569; background: #1E293B; color: #CBD5E1; }
+
+/* Keep standalone auth, admin prompts, and previews legible even outside route frames. */
+html[data-theme="dark"] .auth-page > div:first-child { color: var(--asva-text) !important; border-color: var(--asva-border); background: linear-gradient(135deg, #12253b, #172c42 55%, #25263f) !important; }
+html[data-theme="dark"] .auth-page > div:nth-child(2) { background: linear-gradient(135deg, #0a1726, #102238 60%, #1b2036) !important; }
+html[data-theme="dark"] .auth-page .rounded-2xl.border { border-color: var(--asva-border); background-color: var(--asva-surface) !important; }
+html[data-theme="dark"] .auth-page fieldset { border-color: var(--asva-border); background-color: var(--asva-subtle-surface) !important; }
+html[data-theme="dark"] .auth-modal { color: var(--asva-text) !important; border-color: var(--asva-border) !important; background: linear-gradient(145deg, #13263b, #172c42 70%, #25263f) !important; }
+html[data-theme="dark"] .admin-dashboard [class*="bg-blue-50"],
+html[data-theme="dark"] .admin-dashboard [class*="bg-pink-50"],
+html[data-theme="dark"] .admin-dashboard [class*="bg-slate-50"],
+html[data-theme="dark"] .admin-dashboard [class*="bg-amber-50"] { background-color: var(--asva-subtle-surface) !important; }
+html[data-theme="dark"] .admin-dashboard [class*="border-blue-"],
+html[data-theme="dark"] .admin-dashboard [class*="border-pink-"],
+html[data-theme="dark"] .admin-dashboard [class*="border-amber-"] { border-color: var(--asva-border) !important; }
+html[data-theme="dark"] .admin-dashboard .text-blue-900,
+html[data-theme="dark"] .admin-dashboard .text-blue-800,
+html[data-theme="dark"] .admin-dashboard .text-blue-700 { color: var(--asva-blue-text) !important; }
+html[data-theme="dark"] .admin-dashboard .text-rose-800 { color: #FDA4AF !important; }
+html[data-theme="dark"] .admin-dashboard .bg-emerald-100 { background-color: #064E3B !important; color: #A7F3D0 !important; }
+html[data-theme="dark"] .admin-dashboard .bg-blue-100 { background-color: #1E3A5F !important; color: #BFDBFE !important; }
+html[data-theme="dark"] .admin-dashboard .bg-rose-100 { background-color: #881337 !important; color: #FECDD3 !important; }
+html[data-theme="dark"] .admin-dashboard .bg-amber-100 { background-color: #78350F !important; color: #FDE68A !important; }
+html[data-theme="dark"] .admin-dashboard .receipt-print-view { color: var(--asva-text); background: var(--asva-surface-raised); }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .receipt-print-view, .receipt-print-view * { visibility: visible !important; }
+  .receipt-print-view { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-width: none !important; max-height: none !important; overflow: visible !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; color: #111827 !important; }
+  .receipt-print-view .no-print { display: none !important; }
+  .receipt-print-view .receipt-paper { padding: 1.5rem; }
+  .receipt-print-view dt, .receipt-print-view p { color: #374151 !important; }
+}
