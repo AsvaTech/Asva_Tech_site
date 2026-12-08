@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
+  ArrowDown,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -12,66 +13,17 @@ import {
   Users,
   Workflow,
 } from 'lucide-react';
-import {
-  COMPANY_EMAIL,
-  OFFICIAL_CHANNELS,
-  WHATSAPP_ONLY,
-} from '../../config/site';
+import { OFFICIAL_CHANNELS } from '../../config/site';
 import { OfficialSocialLinks } from '../../components/social/SocialMark';
-import { Page, PageHero } from '../../components/ui/PageElements';
+import { MarketingPageCta, MarketingPageHero, Page } from '../../components/ui/PageElements';
 import { FounderPortrait, team } from './TeamPage';
+import enUS from '../../locales';
 
-const homeServices = [
-  {
-    label: 'Web & product development',
-    category: 'Web · Mobile · Product',
-    title: 'Digital products made for the people who use them.',
-    description:
-      'Plan and build responsive websites and applications around your users, goals, and real-world workflows.',
-    details: [
-      'Websites & web apps',
-      'Mobile experiences',
-      'Product interfaces',
-    ],
-    image: '/visuals/service-web.svg',
-    imageAlt: 'Illustration representing web and product development',
-    icon: Globe,
-  },
-  {
-    label: 'Internal tools & integrations',
-    category: 'Dashboards · APIs · Workflows',
-    title: 'Bring important business workflows together.',
-    description:
-      'Connect your systems and make everyday processes easier to understand, manage, and improve.',
-    details: ['Business dashboards', 'Custom APIs', 'Workflow integrations'],
-    image: '/visuals/solution-blueprint.svg',
-    imageAlt: 'Illustration representing connected software systems',
-    icon: Workflow,
-  },
-  {
-    label: 'AI, cloud & automation',
-    category: 'Cloud · Applied AI · Automation',
-    title: 'Use technology where it solves a real problem.',
-    description:
-      'Explore practical cloud and AI integrations with clear scope, useful safeguards, and a maintainable delivery plan.',
-    details: ['Cloud implementation', 'AI integrations', 'Process automation'],
-    image: '/visuals/cloud-automation.svg',
-    imageAlt:
-      'Illustration representing cloud automation and connected services',
-    icon: Cpu,
-  },
-  {
-    label: 'Quality & ongoing support',
-    category: 'Testing · Reliability · Support',
-    title: 'Ship with confidence and keep improving.',
-    description:
-      'Validate key user journeys, address technical issues, and plan ongoing maintenance around your release needs.',
-    details: ['Quality assurance', 'Release checks', 'Maintenance support'],
-    image: '/visuals/iam-guard.svg',
-    imageAlt: 'Illustration representing software quality and review',
-    icon: ShieldCheck,
-  },
-];
+const serviceIcons = [Globe, Workflow, Cpu, ShieldCheck] as const;
+const homeServices = enUS.home.serviceAreas.map((service, index) => ({
+  ...service,
+  icon: serviceIcons[index],
+}));
 
 function HomeServicesExplorer() {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -81,13 +33,12 @@ function HomeServicesExplorer() {
   return (
     <section className='home-services-section asva-section-reveal mx-auto max-w-7xl px-5 py-14 sm:py-20'>
       <div className='home-section-heading'>
-        <p className='section-label'>Explore our services</p>
+        <p className='section-label'>{enUS.home.servicesEyebrow}</p>
         <h2 className='home-section-title mt-3'>
-          The right engineering help for your next step.
+          {enUS.home.servicesTitle}
         </h2>
         <p className='home-section-copy mt-3'>
-          Start with a clear need. We will help shape the scope, choose a
-          practical approach, and build with you.
+          {enUS.home.servicesDescription}
         </p>
       </div>
 
@@ -95,9 +46,9 @@ function HomeServicesExplorer() {
         <div
           className='home-service-options'
           role='group'
-          aria-label='Choose a service area'
+          aria-label={enUS.home.chooseAreaLabel}
         >
-          <p className='home-service-options-label'>Choose an area</p>
+          <p className='home-service-options-label'>{enUS.home.chooseArea}</p>
           {homeServices.map((service, index) => {
             const Icon = service.icon;
             const isActive = activeIndex === index;
@@ -150,7 +101,10 @@ function HomeServicesExplorer() {
             <p className='home-service-description'>
               {activeService.description}
             </p>
-            <ul className='home-service-tags' aria-label='Example services'>
+            <ul
+              className='home-service-tags'
+              aria-label={enUS.home.exampleServices}
+            >
               {activeService.details.map((detail) => (
                 <li key={detail}>
                   <CheckCircle2 size={15} aria-hidden='true' />
@@ -159,7 +113,8 @@ function HomeServicesExplorer() {
               ))}
             </ul>
             <Link to='/services' className='home-action home-action-secondary'>
-              See all services <ArrowRight size={17} className='cta-arrow' />
+              {enUS.home.allServices}{' '}
+              <ArrowRight size={17} className='cta-arrow' />
             </Link>
           </div>
 
@@ -177,11 +132,11 @@ function HomeServicesExplorer() {
             />
             <div className='home-service-status' aria-hidden='true'>
               <span className='home-status-dot' />
-              <span>Thoughtful by design</span>
+              <span>{enUS.home.thoughtfulDesign}</span>
             </div>
             <div className='home-service-art-note' aria-hidden='true'>
               <Activity size={16} />
-              <span>Built around your workflow</span>
+              <span>{enUS.home.workflow}</span>
             </div>
           </div>
         </article>
@@ -197,36 +152,39 @@ export function Home() {
         <div className='home-hero-layout mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:py-24'>
           <div className='home-hero-copy'>
             <h1 className='home-hero-title'>
-              Software that <span>moves your business forward.</span>
+              {enUS.home.heroTitle}{' '}
+              <span>{enUS.home.heroHighlight}</span>
             </h1>
             <p className='home-hero-lede'>
-              We design, build, and support websites, applications, and internal
-              tools—with clear scope and a team that stays close to the work.
+              {enUS.home.heroDescription}
             </p>
             <div className='home-hero-actions'>
               <Link to='/contact' className='home-action home-action-primary'>
-                Talk about your project{' '}
+                {enUS.home.talkProject}{' '}
                 <ArrowRight size={18} className='cta-arrow' />
               </Link>
               <Link
                 to='/services'
                 className='home-action home-action-secondary'
               >
-                Explore our services
+                {enUS.home.exploreServices}
               </Link>
             </div>
-            <ul className='home-hero-promises' aria-label='How we work'>
+            <ul
+              className='home-hero-promises'
+              aria-label={enUS.home.howWeWork}
+            >
               <li>
                 <CheckCircle2 size={17} aria-hidden='true' />
-                Clear scope
+                {enUS.home.promises[0]}
               </li>
               <li>
                 <Users size={17} aria-hidden='true' />
-                Direct collaboration
+                {enUS.home.promises[1]}
               </li>
               <li>
                 <ShieldCheck size={17} aria-hidden='true' />
-                Tested releases
+                {enUS.home.promises[2]}
               </li>
             </ul>
           </div>
@@ -246,13 +204,13 @@ export function Home() {
                 <span />
               </span>
               <div className='home-artboard-label'>
-                <span>ASVATECH</span>
-                <span>PLAN · BUILD · SUPPORT</span>
+                <span>{enUS.home.artboardBrand}</span>
+                <span>{enUS.home.artboardProcess}</span>
               </div>
               <img
                 className='home-hero-illustration'
                 src='/visuals/engineering-services.svg'
-                alt='Connected software services surrounding a completed product workflow'
+                alt={enUS.home.heroImageAlt}
                 fetchPriority='high'
               />
               <div className='home-hero-float-card home-hero-float-card-top'>
@@ -260,15 +218,15 @@ export function Home() {
                   <CheckCircle2 size={17} />
                 </span>
                 <span>
-                  <b>Clear milestones</b>
-                  <small>Progress you can follow</small>
+                  <b>{enUS.home.milestones}</b>
+                  <small>{enUS.home.progress}</small>
                 </span>
               </div>
               <div className='home-hero-float-card home-hero-float-card-bottom'>
                 <span className='home-status-dot' />
                 <span>
-                  <b>Built with our team</b>
-                  <small>Practical, step by step</small>
+                  <b>{enUS.home.builtWithTeam}</b>
+                  <small>{enUS.home.practicalSteps}</small>
                 </span>
               </div>
             </div>
@@ -280,33 +238,18 @@ export function Home() {
 
       <section className='home-approach-section asva-section-reveal mx-auto max-w-7xl px-5 pb-16 sm:pb-24'>
         <div className='home-section-heading'>
-          <p className='section-label'>A practical way to build</p>
+          <p className='section-label'>{enUS.home.approachEyebrow}</p>
           <h2 className='home-section-title mt-3'>
-            A small team, close to the details.
+            {enUS.home.approachTitle}
           </h2>
           <p className='home-section-copy mt-3'>
-            From the first conversation through release, you work directly with
-            the people designing and building your solution.
+            {enUS.home.approachDescription}
           </p>
         </div>
         <div className='mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-          {[
-            {
-              title: 'Start with clarity',
-              copy: 'Agree on the goals, requirements, priorities, and a realistic scope before work begins.',
-              icon: Code2,
-            },
-            {
-              title: 'Build together',
-              copy: 'Review progress in useful increments and keep decisions close to the people doing the work.',
-              icon: Workflow,
-            },
-            {
-              title: 'Validate the details',
-              copy: 'Test the important workflows and prepare a clear handover for launch and support.',
-              icon: ShieldCheck,
-            },
-          ].map((item, index) => (
+          {enUS.home.approach.map((item, index) => {
+            const Icon = [Code2, Workflow, ShieldCheck][index];
+            return (
             <article
               key={item.title}
               style={
@@ -317,21 +260,24 @@ export function Home() {
               className='home-pillar asva-home-enter card h-full p-6'
             >
               <span className='home-approach-icon'>
-                <item.icon size={21} aria-hidden='true' />
+                <Icon size={21} aria-hidden='true' />
               </span>
               <div>
                 <h3 className='font-black text-slate-900'>{item.title}</h3>
                 <p className='mt-2 leading-6 text-slate-600'>{item.copy}</p>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
         <div className='home-approach-actions'>
           <Link to='/pipeline' className='home-action home-action-secondary'>
-            How we deliver <ArrowRight size={17} className='cta-arrow' />
+            {enUS.home.deliveryLink}{' '}
+            <ArrowRight size={17} className='cta-arrow' />
           </Link>
           <Link to='/cases' className='home-action home-action-secondary'>
-            Explore our work <ArrowRight size={17} className='cta-arrow' />
+            {enUS.home.workLink}{' '}
+            <ArrowRight size={17} className='cta-arrow' />
           </Link>
         </div>
       </section>
@@ -339,16 +285,13 @@ export function Home() {
       <section className='home-contact-section asva-section-reveal mx-auto max-w-7xl px-5 pb-16 sm:pb-24'>
         <div className='home-contact-panel'>
           <div className='home-contact-copy'>
-            <p className='section-label'>Start a conversation</p>
-            <h2 className='home-contact-title'>Have a project in mind?</h2>
-            <p>
-              Tell us what you want to improve. We’ll help you find a clear,
-              practical next step.
-            </p>
+            <p className='section-label'>{enUS.home.contactEyebrow}</p>
+            <h2 className='home-contact-title'>{enUS.home.contactTitle}</h2>
+            <p>{enUS.home.contactDescription}</p>
           </div>
           <div className='home-contact-actions'>
             <Link to='/contact' className='home-action home-action-primary'>
-              Talk about your project
+              {enUS.home.talkProject}
               <ArrowRight size={18} className='cta-arrow' />
             </Link>
           </div>
@@ -359,128 +302,154 @@ export function Home() {
 }
 
 export function About() {
-  const founders = ['Abhay Rajesh Patle', 'Shubham Sharnagate', 'Aniket Patil', 'Vedant S. Kharabe']
-    .map((name) => team.find((founder) => founder.name === name))
-    .filter((founder) => founder !== undefined)
-  const founderRoles: Record<string, string> = {
-    'Abhay Rajesh Patle': 'Technical & Engineering',
-    'Shubham Sharnagate': 'Business & Client Partnerships',
-    'Aniket Patil': 'Product & Design',
-    'Vedant S. Kharabe': 'Quality & Operations',
-  }
   return (
     <Page className='page-about'>
-      <PageHero
-        eyebrow='About AsvaTech'
-        title='An engineering team focused on practical software'
-        copy='AsvaTech is a software design and development agency helping businesses turn practical needs into dependable digital products.'
-      />
-      <section className='asva-section-reveal mx-auto max-w-7xl space-y-8 px-5 py-14'>
-        <div className='grid gap-6 md:grid-cols-2'>
-          <div className='card p-6'>
-            <p className='section-label'>The agency</p>
-            <h2 className='mt-2 text-xl font-black text-slate-900'>A close-to-the-work engineering partner</h2>
-            <p className='mt-3 text-sm leading-6 text-slate-600'>
-              The team works directly with clients on websites, web and mobile applications, custom software, internal tools, product interfaces, quality assurance, and cloud integrations. Projects are shaped around the people who will use them and the systems they need to work with.
-            </p>
+      <MarketingPageHero
+        eyebrow={enUS.about.eyebrow}
+        titleLead={enUS.about.heroTitleLead}
+        titleHighlight={enUS.about.heroTitleHighlight}
+        copy={enUS.about.description}
+        pointsLabel={enUS.about.heroPointsLabel}
+        points={enUS.about.heroPoints}
+        actions={(
+          <>
+            <Link to='/contact' className='home-action home-action-primary'>
+              {enUS.home.talkProject}
+              <ArrowRight size={17} className='cta-arrow' />
+            </Link>
+            <a href='#about-story' className='home-action home-action-secondary'>
+              {enUS.about.storyLink}
+              <ArrowDown size={16} aria-hidden='true' />
+            </a>
+          </>
+        )}
+        panelLabel={enUS.about.heroPanelLabel}
+      >
+        <div className='marketing-hero-showcase'>
+          <div className='marketing-hero-art'>
+            <img src='/visuals/engineering-services.svg' alt={enUS.about.heroPanelAlt} />
           </div>
-          <div className='card p-6'>
-            <p className='section-label'>How we work</p>
-            <h2 className='mt-2 text-xl font-black text-slate-900'>Clear scope, reviewable delivery</h2>
-            <p className='mt-3 text-sm leading-6 text-slate-600'>
-              AsvaTech starts by understanding the users, goals, constraints, and integrations. The team then agrees on scope and review points, builds in visible increments, tests important workflows, and prepares a practical handover. Ongoing support can be discussed for each engagement.
-            </p>
-          </div>
-        </div>
-
-        <div className='grid gap-6 md:grid-cols-2'>
-          <div className='card p-6'>
-            <h2 className='text-xl font-black text-slate-900'>
-              The Meaning Behind Asva
-            </h2>
-            <p className='mt-3 text-sm leading-6 text-slate-600'>
-              AsvaTech takes its name from the Sanskrit word for horse, a symbol
-              reflected in the brand mark.
-            </p>
-          </div>
-          <div className='card p-6'>
-            <h2 className='text-xl font-black text-slate-900'>
-              Mission &amp; Vision
-            </h2>
-            <p className='mt-3 text-sm leading-6 text-slate-600'>
-              We focus on clear communication, practical technical decisions,
-              and software that fits the needs of the people using it.
-            </p>
+          <div className='marketing-hero-feature'>
+            <p className='section-label'>{enUS.about.heroFeatureLabel}</p>
+            <p className='marketing-hero-feature-title'>{enUS.about.heroFeatureTitle}</p>
+            <p className='marketing-hero-feature-copy'>{enUS.about.heroFeatureCopy}</p>
           </div>
         </div>
+        <ol className='marketing-hero-steps'>
+          {enUS.about.heroSteps.map((step, index) => (
+            <li key={step}>
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <b>{step}</b>
+            </li>
+          ))}
+        </ol>
+      </MarketingPageHero>
 
-        <div className='grid gap-6 border-y border-slate-200 py-7 md:grid-cols-[1fr_auto] md:items-center'>
-          <div>
-            <p className='section-label'>Purpose</p>
-            <h2 className='mt-2 text-xl font-black text-slate-900'>Useful software, thoughtfully delivered</h2>
-            <p className='mt-2 max-w-3xl text-sm leading-6 text-slate-600'>
-              AsvaTech takes its name from the Sanskrit word for horse, reflected in the brand mark. The agency focuses on steady collaboration, sound technical choices, and products that fit real working needs.
-            </p>
+      <section id='about-story' aria-labelledby='about-story-title' className='about-story-section asva-section-reveal mx-auto max-w-7xl px-5 py-14 sm:py-18'>
+        <div className='home-section-heading'>
+          <p className='section-label'>{enUS.about.agency}</p>
+          <h2 id='about-story-title' className='home-section-title mt-3'>{enUS.about.agencyTitle}</h2>
+          <p className='home-section-copy mt-3'>{enUS.about.agencyDescription}</p>
+        </div>
+        <div className='about-story-grid mt-8 grid gap-5 md:grid-cols-2'>
+          <article className='about-story-card card p-6'>
+            <span className='about-story-icon'><Workflow size={21} aria-hidden='true' /></span>
+            <p className='section-label mt-5'>{enUS.about.howWeWork}</p>
+            <h3 className='mt-2 text-xl font-black text-slate-900'>{enUS.about.howWeWorkTitle}</h3>
+            <p className='mt-3 text-sm leading-6 text-slate-600'>{enUS.about.howWeWorkDescription}</p>
+          </article>
+          <article className='about-story-card about-purpose-card card p-6'>
+            <span className='about-story-icon'><Activity size={21} aria-hidden='true' /></span>
+            <p className='section-label mt-5'>{enUS.about.purpose}</p>
+            <h3 className='mt-2 text-xl font-black text-slate-900'>{enUS.about.purposeTitle}</h3>
+            <p className='mt-3 text-sm leading-6 text-slate-600'>{enUS.about.purposeDescription}</p>
+            <div className='about-purpose-links mt-5'>
+              <a href={OFFICIAL_CHANNELS.email} className='font-bold text-blue-700'>{enUS.company.email}</a>
+              <a href={OFFICIAL_CHANNELS.whatsapp} className='font-bold text-slate-900'>{enUS.company.whatsappPrefix}{enUS.company.whatsapp}</a>
+              <OfficialSocialLinks className='mt-1' />
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby='about-identity-title' className='about-identity-section asva-section-reveal'>
+        <div className='mx-auto max-w-7xl px-5 py-14 sm:py-18'>
+          <div className='home-section-heading mb-8'>
+            <p className='section-label'>{enUS.about.identityEyebrow}</p>
+            <h2 id='about-identity-title' className='home-section-title mt-3'>{enUS.about.identityTitle}</h2>
           </div>
-          <div className='flex flex-col gap-2 text-sm'>
-            <a href={`mailto:${COMPANY_EMAIL}`} className='font-bold text-blue-700'>{COMPANY_EMAIL}</a>
-            <a href={OFFICIAL_CHANNELS.whatsapp} className='font-bold text-slate-900'>WhatsApp only: {WHATSAPP_ONLY}</a>
-            <OfficialSocialLinks className='mt-1' />
+          <div className='grid gap-5 md:grid-cols-2'>
+            <article className='about-identity-card card p-6'>
+              <Globe size={21} className='text-[#BE185D]' aria-hidden='true' />
+              <h3 className='mt-4 text-xl font-black text-slate-900'>{enUS.about.meaningTitle}</h3>
+              <p className='mt-3 text-sm leading-6 text-slate-600'>{enUS.about.meaningDescription}</p>
+            </article>
+            <article className='about-identity-card card p-6'>
+              <ShieldCheck size={21} className='text-[#BE185D]' aria-hidden='true' />
+              <h3 className='mt-4 text-xl font-black text-slate-900'>{enUS.about.missionTitle}</h3>
+              <p className='mt-3 text-sm leading-6 text-slate-600'>{enUS.about.missionDescription}</p>
+            </article>
           </div>
         </div>
+      </section>
 
-        <div>
-          <p className='section-label'>Co-founders</p>
-          <h2 className='mt-2 text-2xl font-black text-slate-900'>Four founders, one delivery team</h2>
-          <div className='mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-            {founders.map((founder) => (
-              <article key={founder.name} className='card flex min-w-0 items-center gap-4 p-4'>
-                <FounderPortrait founder={founder} className='h-14 w-14 shrink-0 border-2 border-cyan-600' />
-                <div className='min-w-0'>
-                  <h3 className='text-sm font-black text-slate-900'>{founder.name}</h3>
-                  <p className='mt-1 text-xs font-bold leading-5 text-cyan-800'>{founderRoles[founder.name]}</p>
-                </div>
-              </article>
-            ))}
-          </div>
+      <section aria-labelledby='about-principles-title' className='about-principles-section asva-section-reveal mx-auto max-w-7xl px-5 py-14 sm:py-18'>
+        <div className='home-section-heading mb-8'>
+          <p className='section-label'>{enUS.about.principlesEyebrow}</p>
+          <h2 id='about-principles-title' className='home-section-title mt-3'>{enUS.about.principlesTitle}</h2>
+          <p className='home-section-copy mt-3'>{enUS.about.principlesDescription}</p>
         </div>
-
-        <div className='responsive-card-grid grid gap-5'>
-          {[
-            {
-              title: 'Direct communication',
-              copy: 'Discuss requirements and progress with the people doing the work.',
-              icon: Users,
-            },
-            {
-              title: 'Defined scope',
-              copy: 'Agree on deliverables and review points before implementation.',
-              icon: CheckCircle2,
-            },
-            {
-              title: 'Testing',
-              copy: 'Check the agreed workflows before a release or handover.',
-              icon: ShieldCheck,
-            },
-            {
-              title: 'Ongoing support',
-              copy: 'Support and maintenance can be discussed for each project.',
-              icon: Clock,
-            },
-          ].map((w) => {
-            const Ic = w.icon;
+        <div className='about-principles-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          {enUS.about.principles.map((principle, index) => {
+            const Ic = [Users, CheckCircle2, ShieldCheck, Clock][index];
             return (
-              <div key={w.title} className='card p-5'>
-                <Ic size={20} className='text-[#be185d]' />
-                <h3 className='mt-3 text-base font-black'>{w.title}</h3>
-                <p className='mt-2 text-sm leading-6 text-slate-600'>
-                  {w.copy}
-                </p>
-              </div>
+              <article key={principle.title} className='about-principle-card card p-5'>
+                <span className='about-story-icon'><Ic size={20} aria-hidden='true' /></span>
+                <h3 className='mt-4 text-base font-black text-slate-900'>{principle.title}</h3>
+                <p className='mt-2 text-sm leading-6 text-slate-600'>{principle.copy}</p>
+              </article>
             );
           })}
         </div>
       </section>
+
+      <section aria-labelledby='about-founders-title' className='about-founders-section asva-section-reveal mx-auto max-w-7xl px-5 pb-14 sm:pb-18'>
+        <div className='about-founders-heading'>
+          <div className='home-section-heading'>
+            <p className='section-label'>{enUS.about.foundersEyebrow}</p>
+            <h2 id='about-founders-title' className='home-section-title mt-3'>{enUS.about.foundersTitle}</h2>
+            <p className='home-section-copy mt-3'>{enUS.about.foundersDescription}</p>
+          </div>
+          <Link to='/team' className='home-action home-action-secondary'>
+            {enUS.team.meetTeam}<ArrowRight size={16} className='cta-arrow' />
+          </Link>
+        </div>
+        <div className='mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          {team.map((founder) => (
+            <article key={founder.name} className='about-founder-card card flex min-w-0 items-center gap-4 p-4'>
+              <FounderPortrait founder={founder} className='about-founder-portrait' />
+              <div className='min-w-0'>
+                <h3 className='text-sm font-black text-slate-900'>{founder.name}</h3>
+                <p className='mt-1 text-xs font-bold leading-5 text-cyan-800'>{founder.role}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <MarketingPageCta
+        eyebrow={enUS.about.closingEyebrow}
+        title={enUS.about.closingTitle}
+        copy={enUS.about.closingDescription}
+        actions={(
+          <>
+            <Link to='/contact' className='home-action home-action-primary'>
+              {enUS.about.closingAction}<ArrowRight size={17} className='cta-arrow' />
+            </Link>
+            <Link to='/services' className='home-action home-action-secondary'>{enUS.home.exploreServices}</Link>
+          </>
+        )}
+      />
     </Page>
   );
 }

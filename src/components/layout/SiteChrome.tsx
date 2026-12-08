@@ -1,8 +1,18 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Menu, Moon, Sun, X } from 'lucide-react'
-import { COMPANY_EMAIL, OFFICIAL_CHANNELS, WHATSAPP_ONLY, nav } from '../../config/site'
+import { OFFICIAL_CHANNELS } from '../../config/site'
 import { OfficialSocialLinks } from '../social/SocialMark'
+import enUS from '../../locales'
+
+const navigation = [
+  { to: '/services', label: enUS.navigation.services },
+  { to: '/solutions', label: enUS.navigation.solutions },
+  { to: '/pipeline', label: enUS.navigation.pipeline },
+  { to: '/cases', label: enUS.navigation.cases },
+  { to: '/team', label: enUS.navigation.team },
+  { to: '/about', label: enUS.navigation.about },
+]
 
 export function BrandLogo({ light = false, size = 'default' }: { light?: boolean; size?: 'default' | 'large' }) {
   const [logoMissing, setLogoMissing] = useState(false)
@@ -12,8 +22,8 @@ export function BrandLogo({ light = false, size = 'default' }: { light?: boolean
     <Link
       to="/"
       className="brand-logo-link inline-flex select-none"
-      aria-label="AsvaTech home; double-click or press Alt+Enter for founder sign-in"
-      title="Double-click or press Alt+Enter for founder sign-in"
+      aria-label={enUS.brand.homeLabel}
+      title={enUS.brand.founderSignInHint}
       onDoubleClick={(event) => {
         event.preventDefault()
         navigate('/admin/login')
@@ -27,11 +37,11 @@ export function BrandLogo({ light = false, size = 'default' }: { light?: boolean
     >
       <span className={`brand-mark ${size === 'large' ? 'brand-mark-large' : ''} ${light ? 'brand-logo-surface' : ''}`}>
         {logoMissing ? (
-          <span className="brand-logo-fallback">AsvaTech</span>
+          <span className="brand-logo-fallback">{enUS.brand.name}</span>
         ) : (
           <img
             src="/asvatech-logo.png"
-            alt="AsvaTech"
+            alt={enUS.brand.name}
             className="brand-logo-image"
             onError={() => setLogoMissing(true)}
           />
@@ -47,8 +57,8 @@ export function ThemeToggleButton({ theme, onToggle, className = '' }: { theme: 
       type="button"
       onClick={onToggle}
       className={`icon-button grid place-items-center rounded-lg border border-blue-200/80 bg-white/75 text-slate-700 shadow-sm backdrop-blur transition hover:border-[#BE185D] hover:text-[#BE185D] ${className}`}
-      aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-      title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+      aria-label={theme === 'light' ? enUS.navigation.switchToDark : enUS.navigation.switchToLight}
+      title={theme === 'light' ? enUS.navigation.switchToDark : enUS.navigation.switchToLight}
     >
       {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
     </button>
@@ -61,8 +71,8 @@ export function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onTo
     <header className="site-header sticky top-0 z-40 border-b border-blue-100/80 backdrop-blur-xl">
       <div className="site-header-inner mx-auto grid h-20 w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 overflow-x-clip px-5">
         <div className="shrink-0 justify-self-start"><BrandLogo size="large" /></div>
-        <nav aria-label="Primary navigation" className="site-primary-nav hidden min-w-0 items-center justify-center xl:flex">
-          {nav.map((item) => (
+        <nav aria-label={enUS.navigation.primaryLabel} className="site-primary-nav hidden min-w-0 items-center justify-center xl:flex">
+          {navigation.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -77,23 +87,23 @@ export function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onTo
         <div className="hidden shrink-0 items-center gap-2 justify-self-end xl:flex">
           <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
           <Link to="/contact" className="btn-primary shrink-0 whitespace-nowrap text-sm">
-            Get Started
+            {enUS.navigation.getStarted}
           </Link>
         </div>
         <button
           type="button"
           onClick={() => setOpen(!open)}
           className="menu-toggle icon-button col-start-3 grid shrink-0 place-items-center justify-self-end rounded-lg border xl:hidden"
-          aria-label="Toggle menu"
+          aria-label={enUS.navigation.toggleMenu}
           aria-expanded={open}
         >
           {open ? <X size={18} /> : <Menu size={18} />}
         </button>
       </div>
       {open && (
-        <nav aria-label="Mobile navigation" className="mobile-nav-drawer max-w-full overflow-x-clip border-t px-5 py-4 backdrop-blur xl:hidden">
+        <nav aria-label={enUS.navigation.mobileLabel} className="mobile-nav-drawer max-w-full overflow-x-clip border-t px-5 py-4 backdrop-blur xl:hidden">
           <div className="flex flex-col gap-3">
-            {nav.map((item) => (
+            {navigation.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -109,7 +119,7 @@ export function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onTo
           <div className="mobile-nav-actions mt-4 flex gap-2">
             <ThemeToggleButton theme={theme} onToggle={onToggleTheme} />
             <Link onClick={() => setOpen(false)} to="/contact" className="btn-primary flex-1">
-              Get Started
+              {enUS.navigation.getStarted}
             </Link>
           </div>
         </nav>
@@ -120,49 +130,53 @@ export function Header({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onTo
 
 export function Footer() {
   return (
-    <footer className="site-footer border-t border-blue-100 bg-white/85 text-slate-700 backdrop-blur">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-5">
-        <div>
+    <footer className="site-footer">
+      <div className="site-footer-main mx-auto max-w-7xl px-5 py-10 sm:px-7 sm:py-12">
+        <div className="site-footer-brand">
           <BrandLogo />
-          <p className="mt-4 text-sm leading-6 text-slate-600">
-            Software design and development for teams building useful products and tools.
+          <p className="site-footer-description mt-4 max-w-sm text-sm leading-6">
+            {enUS.footer.description}
           </p>
+          <Link to="/contact" className="site-footer-cta mt-5">
+            {enUS.footer.quote}
+            <span aria-hidden="true">→</span>
+          </Link>
         </div>
-        <div>
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">Company</h3>
-          <ul className="mt-4 space-y-2 text-sm">
-            <li><Link to="/about" className="hover:text-[#be185d]">About Us</Link></li>
-            <li><Link to="/team" className="hover:text-[#be185d]">Team</Link></li>
-            <li><Link to="/contact" className="hover:text-[#be185d]">Request a Project Quote</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">Engineering</h3>
-          <ul className="mt-4 space-y-2 text-sm">
-            <li><Link to="/services" className="hover:text-[#be185d]">Services</Link></li>
-            <li><Link to="/solutions" className="hover:text-[#be185d]">Solutions</Link></li>
-            <li><Link to="/pipeline" className="hover:text-[#be185d]">Delivery Pipeline</Link></li>
-            <li><Link to="/cases" className="hover:text-[#be185d]">Case Studies</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">Contact &amp; Legal</h3>
-          <ul className="mt-4 space-y-2 text-sm">
-            <li><Link to="/privacy-policy" className="hover:text-[#be185d]">Privacy Policy</Link></li>
-            <li><Link to="/terms" className="hover:text-[#be185d]">Terms &amp; Conditions</Link></li>
-          </ul>
-        </div>
-        <div>
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900">Official Channels</h3>
-          <ul className="mt-4 space-y-2 text-sm">
-            <li><a href={OFFICIAL_CHANNELS.email} className="hover:text-[#be185d]">{COMPANY_EMAIL}</a></li>
-            <li><a href={OFFICIAL_CHANNELS.whatsapp} className="hover:text-[#be185d]">WhatsApp only: {WHATSAPP_ONLY}</a></li>
-          </ul>
-          <OfficialSocialLinks className="mt-4" />
-        </div>
+        <nav className="site-footer-nav" aria-label={enUS.footer.navigationLabel}>
+          <div>
+            <h3 className="site-footer-heading">{enUS.footer.companyHeading}</h3>
+            <ul className="site-footer-links mt-4">
+              <li><Link to="/about" className="site-footer-link">{enUS.footer.about}</Link></li>
+              <li><Link to="/team" className="site-footer-link">{enUS.footer.team}</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="site-footer-heading">{enUS.footer.engineeringHeading}</h3>
+            <ul className="site-footer-links mt-4">
+              <li><Link to="/services" className="site-footer-link">{enUS.footer.services}</Link></li>
+              <li><Link to="/solutions" className="site-footer-link">{enUS.footer.solutions}</Link></li>
+              <li><Link to="/pipeline" className="site-footer-link">{enUS.footer.pipeline}</Link></li>
+              <li><Link to="/cases" className="site-footer-link">{enUS.footer.cases}</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="site-footer-heading">{enUS.footer.channelsHeading}</h3>
+            <ul className="site-footer-links mt-4">
+              <li><a href={OFFICIAL_CHANNELS.email} className="site-footer-link">{enUS.company.email}</a></li>
+              <li><a href={OFFICIAL_CHANNELS.whatsapp} className="site-footer-link">{enUS.company.whatsappPrefix}{enUS.company.whatsapp}</a></li>
+            </ul>
+            <OfficialSocialLinks className="mt-4" />
+          </div>
+        </nav>
       </div>
-      <div className="border-t border-slate-200 px-5 py-4 text-center text-xs text-slate-500">
-        AsvaTech@ 2026
+      <div className="site-footer-bottom px-5 py-4 sm:px-7">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p>{enUS.footer.copyright.replace('{year}', String(new Date().getFullYear()))}</p>
+          <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label={enUS.footer.legalNavigationLabel}>
+            <Link to="/privacy-policy" className="site-footer-link">{enUS.footer.privacy}</Link>
+            <Link to="/terms" className="site-footer-link">{enUS.footer.terms}</Link>
+          </nav>
+        </div>
       </div>
     </footer>
   )

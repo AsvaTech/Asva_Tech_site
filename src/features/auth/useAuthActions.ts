@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, clearAuthToken, getAuthToken, setAuthToken } from "../../services/api";
+import enUS from "../../locales";
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -25,7 +26,7 @@ export function useAuthActions() {
       setNotice(res.message);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setError(err instanceof Error ? err.message : enUS.auth.registrationFailed);
       return false;
     } finally {
       setLoading(false);
@@ -45,13 +46,13 @@ export function useAuthActions() {
       }
       if (res.requires_otp) {
         setDevOtp(res.dev_otp || null);
-        setNotice(res.message || "Enter 6-digit OTP to verify account.");
+        setNotice(res.message || enUS.auth.continueOtp);
         return { ok: true as const, needsOtp: true as const };
       }
-      setError("Unexpected login response");
+      setError(enUS.auth.unexpectedLogin);
       return { ok: false as const, needsOtp: false as const };
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof Error ? err.message : enUS.auth.loginFailed);
       return { ok: false as const, needsOtp: false as const };
     } finally {
       setLoading(false);
@@ -68,7 +69,7 @@ export function useAuthActions() {
       setNotice(res.message);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send reset OTP");
+      setError(err instanceof Error ? err.message : enUS.auth.resetOtpFailed);
       return false;
     } finally {
       setLoading(false);
@@ -86,7 +87,7 @@ export function useAuthActions() {
       }
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid or expired OTP");
+      setError(err instanceof Error ? err.message : enUS.auth.invalidOtp);
       return false;
     } finally {
       setLoading(false);

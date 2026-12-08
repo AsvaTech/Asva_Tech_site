@@ -31,3 +31,7 @@ src/
 ```
 
 Keep route composition in `src/app`, route-level screens in `src/pages`, reusable UI in `src/components`, domain behavior in `src/features`, and network calls in `src/services`.
+
+## Interface copy
+
+Keep authored interface text, accessibility labels, validation messages, and user-facing API errors in `src/locales/en-US.json`. Import the catalog with `import enUS from "../locales"` (adjust the relative path as needed) and reference its typed sections rather than adding inline copy. Keep dynamic server content and protocol values in code; use locale strings for their displayed labels when they are user-facing.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
+import enUS from "../../locales";
 
 export function useWorkspaceLive() {
   const [data, setData] = useState<{
@@ -28,7 +29,7 @@ export function useWorkspaceLive() {
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(err instanceof Error ? err.message : "Unable to load founder workspace data.");
+          setError(err instanceof Error ? err.message : enUS.apiErrors.workspaceUnavailable);
         }
       })
       .finally(() => {

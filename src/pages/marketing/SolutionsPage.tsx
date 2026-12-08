@@ -2,58 +2,28 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Layers, Rocket, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AsvaTiltCard } from '../../components/ui/AsvaTiltCard'
-import { Page, PageHero, ProjectVisual } from '../../components/ui/PageElements'
+import { MarketingPageCta, MarketingPageHero, Page, ProjectVisual } from '../../components/ui/PageElements'
+import enUS from '../../locales'
 
-export const solutionSegments = [
-  {
-    badge: 'Commerce',
-    title: 'Purchase and exchange workflows',
-    problem: 'Purchase, exchange, and inventory tasks can involve several manual hand-offs.',
-    solution: 'A workflow can bring item details, review steps, pricing, and stock records together.',
-    execution: ['Map each hand-off and data owner', 'Design item review and approval states', 'Connect pricing and inventory records'],
-    tech: 'React, FastAPI, PostgreSQL',
-    cta: 'Discuss a commerce workflow',
-    visual: '/visuals/marketplace.svg',
-    hdr: 'from-blue-700 to-[#BE185D]',
-    icon: ShoppingBag,
-  },
-  {
-    badge: 'Product development',
-    title: 'Web product development',
-    problem: 'A product idea needs a clear first version and a manageable feature scope.',
-    solution: 'We can shape core user flows and implement a web application around them.',
-    execution: ['Identify the first user journey', 'Prioritize essential features', 'Build and validate a working release'],
-    tech: 'React, FastAPI, AWS',
-    cta: 'Discuss a product',
-    visual: '/visuals/service-web.svg',
-    hdr: 'from-indigo-700 to-blue-600',
-    icon: Rocket,
-  },
-  {
-    badge: 'Education',
-    title: 'Campus and library systems',
-    problem: 'Catalogues and student or staff processes may be spread across tools.',
-    solution: 'Portals and dashboards can make routine records and workflows easier to manage.',
-    execution: ['Review the existing records and tasks', 'Define roles and access needs', 'Build portal views and reporting'],
-    tech: 'Web Portals, Catalog, Automation',
-    cta: 'Discuss an education system',
-    visual: '/visuals/catalog-finder.svg',
-    hdr: 'from-purple-700 to-indigo-600',
-    icon: Layers,
-  },
-  {
-    badge: 'Cloud and quality',
-    title: 'Cloud reviews and QA',
-    problem: 'Cloud configuration and release workflows benefit from regular review.',
-    solution: 'We can review AWS permissions, architecture, and test coverage against agreed needs.',
-    execution: ['Review permissions and deployment paths', 'Check key workflows and test coverage', 'Share findings and prioritized actions'],
-    tech: 'AWS IAM, Cloud Audits, QA',
-    cta: 'Discuss a cloud review',
-    visual: '/visuals/iam-guard.svg',
-    hdr: 'from-blue-800 to-pink-600',
-    icon: ShieldCheck,
-  },
+const solutionIcons = [ShoppingBag, Rocket, Layers, ShieldCheck] as const
+const solutionVisuals = [
+  '/visuals/marketplace.svg',
+  '/visuals/service-web.svg',
+  '/visuals/catalog-finder.svg',
+  '/visuals/iam-guard.svg',
 ]
+const solutionHeaders = [
+  'from-blue-700 to-[#BE185D]',
+  'from-indigo-700 to-blue-600',
+  'from-purple-700 to-indigo-600',
+  'from-blue-800 to-pink-600',
+]
+export const solutionSegments = enUS.solutions.items.map((segment, index) => ({
+  ...segment,
+  visual: solutionVisuals[index],
+  hdr: solutionHeaders[index],
+  icon: solutionIcons[index],
+}))
 
 export function SolutionCard({
   segment,
@@ -96,27 +66,27 @@ export function SolutionCard({
                 focus === view ? 'bg-gradient-to-r from-blue-700 to-[#BE185D] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {view === 'problem' ? 'Problem' : 'Workflow'}
+              {view === 'problem' ? enUS.solutions.problemTab : enUS.solutions.workflowTab}
             </button>
           ))}
         </div>
         <div key={focus} className="asva-focus-panel mt-3 min-h-32 rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50/80 to-pink-50/80 p-4">
           {focus === 'problem' ? (
             <>
-              <p className="focus-panel-label text-xs font-black uppercase tracking-wide text-[#9D174D]">Problem &amp; approach</p>
+              <p className="focus-panel-label text-xs font-black uppercase tracking-wide text-[#9D174D]">{enUS.solutions.problemHeading}</p>
               <p className="mt-2 text-xs leading-5 text-slate-700">{segment.problem}</p>
               <p className="mt-2 text-xs leading-5 text-slate-600">{segment.solution}</p>
             </>
           ) : (
             <>
-              <p className="focus-panel-label text-xs font-black uppercase tracking-wide text-[#9D174D]">Execution flow</p>
+              <p className="focus-panel-label text-xs font-black uppercase tracking-wide text-[#9D174D]">{enUS.solutions.workflowHeading}</p>
               <ol className="execution-steps mt-2 space-y-1.5 text-xs leading-5 text-slate-700">
                 {segment.execution.map((step) => <li key={step}>{step}</li>)}
               </ol>
             </>
           )}
         </div>
-        <p className="mt-3 text-xs font-bold text-blue-700">Key tech: {segment.tech}</p>
+        <p className="mt-3 text-xs font-bold text-blue-700">{enUS.solutions.techLabel} {segment.tech}</p>
         <Link to="/contact" className="btn-primary card-action w-full text-xs">{segment.cta} <ArrowRight className="cta-arrow" size={15} /></Link>
       </div>
     </AsvaTiltCard>
@@ -135,14 +105,50 @@ export function Solutions() {
     return () => window.removeEventListener('keydown', clearActive)
   }, [])
 
+  const featuredSolution = solutionSegments[0]
+
   return (
     <Page className="page-solutions">
-      <PageHero
-        eyebrow="Solutions"
-        title="Examples of problems we can work on"
-        copy="These are starting points for a conversation. We shape the solution around your process, users, and technical constraints."
-      />
-      <section className="asva-section-reveal mx-auto max-w-7xl px-5 py-14">
+      <MarketingPageHero
+        eyebrow={enUS.solutions.eyebrow}
+        titleLead={enUS.solutions.heroTitleLead}
+        titleHighlight={enUS.solutions.heroTitleHighlight}
+        copy={enUS.solutions.description}
+        pointsLabel={enUS.solutions.heroPointsLabel}
+        points={enUS.solutions.heroPoints}
+        actions={(
+          <>
+            <Link to="/contact" className="home-action home-action-primary">
+              {enUS.home.talkProject}<ArrowRight size={17} className="cta-arrow" />
+            </Link>
+            <a href="#solution-examples" className="home-action home-action-secondary">{enUS.solutions.catalogEyebrow}</a>
+          </>
+        )}
+        panelLabel={enUS.solutions.heroPanelLabel}
+        panelMeta={enUS.solutions.heroPanelCount.replace('{count}', String(solutionSegments.length))}
+      >
+        <div className="marketing-hero-showcase">
+          <div className="marketing-hero-art">
+            <img src={featuredSolution.visual} alt={`${featuredSolution.title} application preview`} />
+          </div>
+          <div className="marketing-hero-feature">
+            <p className="section-label">{enUS.solutions.heroFeatureLabel}</p>
+            <p className="marketing-hero-feature-title">{featuredSolution.title}</p>
+            <p className="marketing-hero-feature-copy">{featuredSolution.problem}</p>
+          </div>
+        </div>
+        <ol className="marketing-hero-steps">
+          {featuredSolution.execution.map((step, index) => (
+            <li key={step}><span>{String(index + 1).padStart(2, '0')}</span><b>{step}</b></li>
+          ))}
+        </ol>
+      </MarketingPageHero>
+      <section id="solution-examples" aria-labelledby="solution-examples-title" className="asva-section-reveal mx-auto max-w-7xl px-5 py-14 sm:py-18">
+        <div className="home-section-heading mb-8">
+          <p className="section-label">{enUS.solutions.catalogEyebrow}</p>
+          <h2 id="solution-examples-title" className="home-section-title mt-3">{enUS.solutions.catalogTitle}</h2>
+          <p className="home-section-copy mt-3">{enUS.solutions.catalogDescription}</p>
+        </div>
         <div ref={gridRef} className={`focus-card-group responsive-card-grid grid gap-5 ${activeCard !== null ? 'has-focused-card' : ''}`}>
           {solutionSegments.map((segment, index) => (
             <SolutionCard
@@ -159,6 +165,19 @@ export function Solutions() {
           ))}
         </div>
       </section>
+      <MarketingPageCta
+        eyebrow={enUS.solutions.closingEyebrow}
+        title={enUS.solutions.closingTitle}
+        copy={enUS.solutions.closingDescription}
+        actions={(
+          <>
+            <Link to="/contact" className="home-action home-action-primary">
+              {enUS.solutions.closingAction}<ArrowRight size={17} className="cta-arrow" />
+            </Link>
+            <Link to="/services" className="home-action home-action-secondary">{enUS.home.exploreServices}</Link>
+          </>
+        )}
+      />
     </Page>
   )
 }

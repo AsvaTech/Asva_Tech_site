@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../config/env";
+import enUS from "../locales";
 
 export { API_BASE_URL };
 
@@ -52,7 +53,7 @@ function responseMessage(value: unknown): string {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!API_BASE_URL) {
-    throw new ApiError("API URL is not configured. Set VITE_API_URL in your .env file.", 0);
+    throw new ApiError(enUS.apiErrors.apiUrlMissing, 0);
   }
 
   const token = getAuthToken();
@@ -87,15 +88,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         try {
           data = JSON.parse(responseText);
         } catch {
-          throw new ApiError("The server returned an invalid response.", res.status);
+          throw new ApiError(enUS.apiErrors.invalidResponse, res.status);
         }
       } else if (res.ok) {
-        throw new ApiError("The server returned an empty response.", res.status);
+        throw new ApiError(enUS.apiErrors.emptyResponse, res.status);
       }
       if (!res.ok) {
         const body = data && typeof data === "object" ? data as Record<string, unknown> : {};
         const message = responseMessage(body.detail) || responseMessage(body.message);
-        lastError = new ApiError(message || `Request failed (${res.status})`, res.status);
+        lastError = new ApiError(message || enUS.apiErrors.requestFailed.replace("{status}", String(res.status)), res.status);
         if (!retrySafe || !RETRYABLE_STATUSES.has(res.status) || attempt === MAX_REQUEST_ATTEMPTS - 1) {
           throw lastError;
         }
@@ -107,7 +108,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       if (error === lastError) throw error;
       if (error instanceof TypeError || controller.signal.aborted) {
         lastError = new ApiError(
-          "The service is waking up or temporarily unavailable. We retried automatically—please try again in a moment.",
+          enUS.apiErrors.serviceUnavailable,
           0,
         );
       } else {
@@ -123,7 +124,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
   }
 
-  throw lastError ?? new ApiError("The API request timed out. Please try again.", 0);
+  throw lastError ?? new ApiError(enUS.apiErrors.requestTimeout, 0);
 }
 
 export type InquiryPayload = {
@@ -202,7 +203,7 @@ function normalizeProjectStatus(value: unknown): AdminProject["status"] {
   if (key === "beginning") return "Beginning";
   if (key === "inprogress") return "In Progress";
   if (key === "completed") return "Completed";
-  throw new Error("Choose a valid project lifecycle stage.");
+  throw new Error(enUS.apiErrors.invalidProjectStatus);
 }
 
 function validIsoDate(value: string): boolean {
@@ -286,7 +287,7 @@ function normalizeAdminProject(value: unknown): AdminProject {
   const id = field(project, ["id", "project_id", "projectId"]);
   const payments = collectionItems(project, ["payments", "payment_history", "paymentHistory", "payment_records", "paymentRecords", "ledger"]);
   if ((typeof id !== "string" && typeof id !== "number") || !String(id).trim()) {
-    throw new Error("The server returned a project without an ID.");
+    throw new Error(enUS.apiErrors.projectMissingId);
   }
   return {
     ...(project as unknown as AdminProject),
@@ -310,7 +311,7 @@ function cleanFounderEmail(value: string): string {
   const identity = normalizedKey(raw);
   const email = FOUNDER_EMAILS[identity] ?? raw;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    throw new Error("Select a founder with a valid email address.");
+    throw new Error(enUS.apiErrors.founderEmailRequired);
   }
   return email;
 }
@@ -325,19 +326,19 @@ function cleanProjectPayload(payload: Partial<AdminProject>): Partial<AdminProje
   const normalizedAmount = Number(String(payload.agreed_amount ?? "").trim().replace(/^0+(?=\d)/, ""));
 
   if (!name || !clientName || !ownerFounder || !startDate || !targetEndDate) {
-    throw new Error("Complete the project name, client, owner, and both dates before saving.");
+    throw new Error(enUS.apiErrors.projectDetailsRequired);
   }
   if (payload.agreed_amount === undefined || !Number.isFinite(normalizedAmount)) {
-    throw new Error("Enter a valid agreed amount.");
+    throw new Error(enUS.apiErrors.validAmountRequired);
   }
   if (!validIsoDate(startDate) || !validIsoDate(targetEndDate) || targetEndDate < startDate) {
-    throw new Error("Enter valid project dates and ensure the target date is not before the start date.");
+    throw new Error(enUS.apiErrors.validDatesRequired);
   }
   if (!status || !ADMIN_PROJECT_STATUSES.includes(status)) {
-    throw new Error("Choose a valid project lifecycle stage.");
+    throw new Error(enUS.apiErrors.invalidProjectStatus);
   }
   if (!Number.isFinite(normalizedAmount) || normalizedAmount < 0) {
-    throw new Error("Enter a valid non-negative agreed amount.");
+    throw new Error(enUS.apiErrors.nonNegativeAmountRequired);
   }
 
   return {
@@ -358,7 +359,7 @@ function cleanPaymentPayload(payload: Omit<AdminProject["payments"][number], "id
   const date = payload.date.trim();
   const mode = payload.mode.trim();
   if (!Number.isFinite(amount) || amount <= 0 || !validIsoDate(date) || !mode) {
-    throw new Error("Enter a valid payment amount, date, and method.");
+    throw new Error(enUS.apiErrors.validPaymentRequired);
   }
   return { ...payload, amount, date, mode, founder: cleanFounderEmail(payload.founder), note: payload.note?.trim() ?? "" };
 }
@@ -411,16 +412,16 @@ function normalizeAuditLogs(value: unknown): AdminAuditLog[] {
       .map((candidate) => new Date(typeof candidate === "number" && candidate < 1_000_000_000_000 ? candidate * 1000 : candidate))
       .find((candidate) => Number.isFinite(candidate.getTime()));
     const founderNames: Record<string, string> = {
-      "abhayp.asvatech@gmail.com": "Abhay Rajesh Patle",
-      "shubham.asvatech@gmail.com": "Shubham Sharnagate",
-      "mraniketpatil64@gmail.com": "Aniket Patil",
-      "vedant.asvatech@gmail.com": "Vedant S. Kharabe",
+      "abhayp.asvatech@gmail.com": enUS.admin.defaultFounderNames[0],
+      "shubham.asvatech@gmail.com": enUS.admin.defaultFounderNames[1],
+      "mraniketpatil64@gmail.com": enUS.admin.defaultFounderNames[2],
+      "vedant.asvatech@gmail.com": enUS.admin.defaultFounderNames[3],
     };
 
     return {
       id: typeof id === "string" || typeof id === "number" ? String(id) : `audit-${index}`,
-      action: typeof action === "string" && action.trim() ? action : "Activity recorded",
-      actor: founderNames[actor.toLowerCase()] ?? (actor || "Admin"),
+      action: typeof action === "string" && action.trim() ? action : enUS.apiErrors.activityRecorded,
+      actor: founderNames[actor.toLowerCase()] ?? (actor || enUS.apiErrors.admin),
       created_at: parsedTimestamp?.toISOString() ?? "",
     };
   });
@@ -456,7 +457,7 @@ function normalizeOverdue(value: unknown): AdminOverview["overdue"] {
       ]);
       return {
         ...(typeof id === "string" || typeof id === "number" ? { id } : {}),
-        name: typeof name === "string" && name.trim() ? name : "Unnamed project",
+        name: typeof name === "string" && name.trim() ? name : enUS.apiErrors.unnamedProject,
         ...(typeof targetEndDate === "string" ? { target_end_date: targetEndDate } : {}),
       };
     });
@@ -464,7 +465,7 @@ function normalizeOverdue(value: unknown): AdminOverview["overdue"] {
 
 export function parseAdminOverview(value: unknown): AdminOverview {
   if (!isRecord(value)) {
-    throw new Error("The server returned an invalid dashboard summary.");
+    throw new Error(enUS.apiErrors.invalidDashboardSummary);
   }
 
   const summary = unwrapObject(value, ["summary", "data"]);
@@ -673,7 +674,7 @@ export const api = {
     const cleanPayload: Partial<Pick<Inquiry, "status" | "owner_founder">> = {};
     if (payload.status !== undefined) {
       if (!INQUIRY_STATUSES.includes(payload.status)) {
-        throw new Error("Unsupported inquiry status.");
+        throw new Error(enUS.apiErrors.unsupportedInquiryStatus);
       }
       cleanPayload.status = payload.status;
     }
@@ -683,7 +684,7 @@ export const api = {
       cleanPayload.owner_founder = cleanFounderEmail(payload.owner_founder);
     }
     if (!Object.keys(cleanPayload).length) {
-      throw new Error("Set an inquiry status or founder before saving.");
+      throw new Error(enUS.apiErrors.inquiryUpdateRequired);
     }
     return request<unknown>(`/api/admin/inquiries/${encodeURIComponent(id)}`, {
       method: "PATCH",
@@ -697,7 +698,7 @@ export const api = {
   logInquiryFollowUp: (id: string, payload: { channel: "call" | "message"; note: string }) => {
     const note = payload.note.trim();
     if (!note || !["call", "message"].includes(payload.channel)) {
-      throw new Error("Add a follow-up note and choose a valid channel.");
+      throw new Error(enUS.apiErrors.followUpRequired);
     }
     return request<{ id: string }>(`/api/admin/inquiries/${encodeURIComponent(id)}/follow-ups`, {
       method: "POST",
@@ -714,7 +715,7 @@ export const api = {
       target_end_date: payload.target_end_date.trim(),
     };
     if (!cleanPayload.start_date || !cleanPayload.target_end_date) {
-      throw new Error("Set both project dates before converting the inquiry.");
+      throw new Error(enUS.apiErrors.inquiryDatesRequired);
     }
     if (typeof payload.owner_founder === "string" && payload.owner_founder.trim()) {
       cleanPayload.owner_founder = cleanFounderEmail(payload.owner_founder);

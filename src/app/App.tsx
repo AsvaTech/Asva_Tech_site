@@ -11,6 +11,7 @@ import { Contact } from '../pages/marketing/ContactPage'
 import { Legal } from '../pages/marketing/LegalPage'
 import { Auth } from '../pages/auth/AuthPage'
 import { AdminPage, ClientPortal, NotFound, Workspace } from '../pages/portal/PortalPages'
+import enUS from '../locales'
 
 export function ScrollTop() {
   const { pathname } = useLocation()
@@ -75,9 +76,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { hasError
       return (
         <div className="grid min-h-screen place-items-center p-6 text-center">
           <div>
-            <h1 className="text-2xl font-black">Something went wrong</h1>
+            <h1 className="text-2xl font-black">{enUS.appError.title}</h1>
             <button type="button" onClick={() => window.location.reload()} className="btn-primary mt-4">
-              Reload page
+              {enUS.appError.reload}
             </button>
           </div>
         </div>

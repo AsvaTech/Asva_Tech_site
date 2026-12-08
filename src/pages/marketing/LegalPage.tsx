@@ -1,4 +1,5 @@
-import { COMPANY_EMAIL, WHATSAPP_ONLY } from '../../config/site'
+import enUS from '../../locales'
+import { OFFICIAL_CHANNELS } from '../../config/site'
 import { Page, PageHero } from '../../components/ui/PageElements'
 
 export function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
@@ -6,28 +7,28 @@ export function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
     return (
       <Page>
         <PageHero
-          eyebrow="Privacy"
-          title="Privacy Policy"
-          copy="How information submitted through this site is used."
+          eyebrow={enUS.legal.privacyEyebrow}
+          title={enUS.legal.privacyTitle}
+          copy={enUS.legal.privacyDescription}
         />
         <section className="asva-section-reveal mx-auto max-w-4xl space-y-6 px-5 py-14">
           <div className="card p-6 space-y-3 text-sm leading-6 text-slate-700">
-            <h2 className="text-lg font-black text-slate-900">Information Collected</h2>
-            <p>• Contact Form Data: Full name, work email, phone/WhatsApp number, and project brief.</p>
-            <p>• Account Data: Information entered when registering or signing in.</p>
-            <p>• Project Information: Details or files you choose to share while discussing work.</p>
+            <h2 className="text-lg font-black text-slate-900">{enUS.legal.informationCollected}</h2>
+            <p>• {enUS.legal.contactFormData}</p>
+            <p>• {enUS.legal.accountData}</p>
+            <p>• {enUS.legal.projectInformation}</p>
           </div>
           <div className="card p-6 space-y-3 text-sm leading-6 text-slate-700">
-            <h2 className="text-lg font-black text-slate-900">How Information Is Used</h2>
-            <p>• To respond to enquiries, manage accounts, and discuss or deliver requested work.</p>
-            <p>• Please do not submit passwords, payment details, or other sensitive information through the contact form.</p>
+            <h2 className="text-lg font-black text-slate-900">{enUS.legal.informationUse}</h2>
+            <p>• {enUS.legal.respondToEnquiries}</p>
+            <p>• {enUS.legal.sensitiveInformation}</p>
           </div>
           <div className="card p-6 space-y-2 text-sm leading-6 text-slate-700">
-            <h2 className="text-lg font-black text-slate-900">Questions</h2>
+            <h2 className="text-lg font-black text-slate-900">{enUS.legal.questions}</h2>
             <p>
-              For questions about information you have submitted, contact{' '}
-              <a href={`mailto:${COMPANY_EMAIL}`} className="font-bold text-blue-700">{COMPANY_EMAIL}</a> or WhatsApp only:{' '}
-              <span className="font-bold">{WHATSAPP_ONLY}</span>.
+              {enUS.legal.privacyContact}{' '}
+              <a href={OFFICIAL_CHANNELS.email} className="font-bold text-blue-700">{enUS.company.email}</a> or {enUS.company.whatsappPrefix}
+              <span className="font-bold">{enUS.company.whatsapp}</span>.
             </p>
           </div>
         </section>
@@ -38,20 +39,20 @@ export function Legal({ kind }: { kind: 'privacy' | 'terms' }) {
   return (
     <Page>
       <PageHero
-        eyebrow="Terms"
-        title="Terms & Conditions"
-        copy="Project-specific scope and commercial terms will be agreed with you before work begins."
+        eyebrow={enUS.legal.termsEyebrow}
+        title={enUS.legal.termsTitle}
+        copy={enUS.legal.termsDescription}
       />
       <section className="asva-section-reveal mx-auto max-w-4xl space-y-6 px-5 py-14">
         <div className="card p-6 space-y-2 text-sm leading-6 text-slate-700">
-          <h2 className="text-lg font-black text-slate-900">Scope and delivery</h2>
-          <p>• Deliverables, review points, timing, and fees are agreed for each engagement.</p>
-          <p>• Changes to scope may affect timing and cost and should be agreed before proceeding.</p>
+          <h2 className="text-lg font-black text-slate-900">{enUS.legal.scopeAndDelivery}</h2>
+          <p>• {enUS.legal.scopeDeliverables}</p>
+          <p>• {enUS.legal.scopeChanges}</p>
         </div>
         <div className="card p-6 space-y-2 text-sm leading-6 text-slate-700">
-          <h2 className="text-lg font-black text-slate-900">Third-party services and handover</h2>
-          <p>• Any required hosting, domains, paid APIs, or other third-party costs will be discussed as part of the project scope.</p>
-          <p>• Source code, assets, and handover arrangements will be described in the project agreement.</p>
+          <h2 className="text-lg font-black text-slate-900">{enUS.legal.thirdPartyAndHandover}</h2>
+          <p>• {enUS.legal.thirdPartyCosts}</p>
+          <p>• {enUS.legal.handover}</p>
         </div>
       </section>
     </Page>

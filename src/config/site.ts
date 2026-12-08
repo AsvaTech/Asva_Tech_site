@@ -25,12 +25,3 @@ export const FOUNDER_EMAILS = [
   'mraniketpatil64@gmail.com',
   'vedant.asvatech@gmail.com',
 ]
-
-export const nav = [
-  { to: '/services', label: 'Services' },
-  { to: '/solutions', label: 'Solutions' },
-  { to: '/pipeline', label: 'Delivery Pipeline' },
-  { to: '/cases', label: 'Case Studies' },
-  { to: '/team', label: 'Team' },
-  { to: '/about', label: 'About Us' },
-]

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check, ShieldCheck, X } from "lucide-react";
 import { api, ApiError, setAuthToken } from "../../services/api";
+import enUS from "../../locales";
 
 export function useBackendAuth(onAuthenticated: (email: string) => void) {
   const [loading, setLoading] = useState(false);
@@ -30,7 +31,7 @@ export function useBackendAuth(onAuthenticated: (email: string) => void) {
     const emailInput = inputs.find((i) => i.type === "email") as HTMLInputElement | undefined;
     const fullNameInput = mode === "register" ? (inputs[0] as HTMLInputElement | undefined) : undefined;
     const email = (emailInput?.value || "").trim().toLowerCase();
-    const full_name = (fullNameInput?.value || "AsvaTech User").trim();
+    const full_name = (fullNameInput?.value || enUS.auth.defaultUserName).trim();
 
     try {
       if (mode === "register") {
@@ -63,19 +64,19 @@ export function useBackendAuth(onAuthenticated: (email: string) => void) {
           setPendingEmail(email);
           setOtpPurpose("register");
           setDevOtp(res.dev_otp || null);
-          setAuthNotice(res.message || "Enter 6-digit OTP to continue.");
+          setAuthNotice(res.message || enUS.auth.continueOtp);
           setOtpOpen(true);
         } else {
-          setAuthError("Unable to complete login");
+          setAuthError(enUS.auth.loginUnavailable);
         }
       }
     } catch (err) {
       setAuthError(
         err instanceof ApiError && (err.status === 0 || err.status >= 500)
-          ? "The service is waking up or temporarily unavailable. We retried automatically—please try again in a moment."
+          ? enUS.auth.serviceUnavailable
           : err instanceof Error
             ? err.message
-            : "Authentication failed",
+            : enUS.auth.failed,
       );
     } finally {
       if (connectingTimer.current !== null) window.clearTimeout(connectingTimer.current);
@@ -196,7 +197,7 @@ export function LiveOtpModal({
       setCompleted(true);
       completionTimer.current = window.setTimeout(() => verified(authenticatedEmail), 280);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "OTP verification failed");
+      setErr(e instanceof Error ? e.message : enUS.auth.verifyOtpFailed);
     } finally {
       setVerifying(false);
     }
@@ -205,19 +206,19 @@ export function LiveOtpModal({
   return (
     <div className="asva-modal-backdrop fixed inset-0 z-50 grid place-items-center bg-slate-950/70 p-5">
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="otp-title" className="asva-modal-pop w-full max-w-md rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-pink-50 p-7 text-slate-900 shadow-2xl">
-        <button onClick={close} className="icon-button ml-auto grid place-items-center rounded-full text-slate-500 hover:bg-blue-50" aria-label="Close">
+        <button onClick={close} className="icon-button ml-auto grid place-items-center rounded-full text-slate-500 hover:bg-blue-50" aria-label={enUS.otp.close}>
           <X />
         </button>
         <div className={`asva-success-badge mx-auto grid h-12 w-12 place-items-center rounded-full ${completed ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}>
           {completed ? <Check /> : <ShieldCheck />}
         </div>
-        <h2 id="otp-title" className="mt-5 text-center text-2xl font-black">{completed ? "Verification complete" : "Verify your email"}</h2>
+        <h2 id="otp-title" className="mt-5 text-center text-2xl font-black">{completed ? enUS.otp.verificationComplete : enUS.otp.verifyEmail}</h2>
         <p className="mt-2 text-center text-sm text-slate-600">
-          Enter the 6-digit code {email ? `for ${email}` : "sent to your work email"}.
+          {enUS.otp.enterCode} {email ? `for ${email}` : enUS.otp.sentToWorkEmail}.
         </p>
         {initialOtp && (
           <p className="mt-2 text-center text-xs font-bold text-blue-700">
-            Dev OTP: {initialOtp}
+            {enUS.otp.devOtp} {initialOtp}
           </p>
         )}
         {!completed && <div className="mt-6 flex justify-center gap-2">
@@ -232,7 +233,7 @@ export function LiveOtpModal({
               onKeyDown={(e) => key(i, e)}
               inputMode="numeric"
               maxLength={1}
-              aria-label={`Verification digit ${i + 1}`}
+              aria-label={enUS.otp.digitLabel.replace('{number}', String(i + 1))}
               className="h-12 w-11 rounded-lg border-2 border-slate-200 text-center text-xl font-black outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
             />
           ))}
@@ -244,12 +245,12 @@ export function LiveOtpModal({
           aria-busy={verifying}
           className="btn-primary mt-6 w-full disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {verifying ? "Verifying..." : <>Verify email <ArrowRight className="action-arrow" size={16} /></>}
+          {verifying ? enUS.otp.verifying : <>{enUS.otp.verifyEmailButton} <ArrowRight className="action-arrow" size={16} /></>}
         </button>}
         <p aria-live="polite" className="mt-4 text-center text-xs text-slate-500">
-          Having trouble receiving the code?{" "}
-          <a className="font-bold text-blue-700 hover:underline" href="mailto:asvatech4@gmail.com">
-            Contact AsvaTech
+          {enUS.otp.receivingHelp}{' '}
+          <a className="font-bold text-blue-700 hover:underline" href={`mailto:${enUS.company.email}`}>
+            {enUS.otp.contact}
           </a>
         </p>
       </div>

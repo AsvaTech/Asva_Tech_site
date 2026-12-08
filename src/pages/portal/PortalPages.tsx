@@ -5,8 +5,9 @@ import { AdminDashboard } from '../../features/admin/AdminDashboard'
 import { useWorkspaceLive } from '../../features/workspace/useWorkspaceLive'
 import { BrandLogo } from '../../components/layout/SiteChrome'
 import { api, ApiError, clearAuthToken, getAuthToken } from '../../services/api'
-import { COMPANY_EMAIL, OFFICIAL_CHANNELS, WHATSAPP_ONLY } from '../../config/site'
+import { OFFICIAL_CHANNELS } from '../../config/site'
 import { isFounderEmail } from '../../shared/utils/value'
+import enUS from '../../locales'
 
 export type PortalIdentity = {
   email: string
@@ -31,7 +32,7 @@ export function usePortalIdentity() {
     setLoading(true)
     setError(null)
     if (!getAuthToken()) {
-      setError(new ApiError('No active account session.', 401))
+      setError(new ApiError(enUS.portal.noSession, 401))
       setLoading(false)
       return () => {
         active = false
@@ -41,7 +42,7 @@ export function usePortalIdentity() {
     api.me()
       .then(({ user }) => {
         if (typeof user.email !== 'string' || !user.email.trim()) {
-          throw new Error('Your account profile did not include an email address.')
+          throw new Error(enUS.portal.emailMissing)
         }
         if (active) {
           setIdentity({
@@ -56,7 +57,7 @@ export function usePortalIdentity() {
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(err instanceof Error ? err : new Error('Unable to verify your account.'))
+          setError(err instanceof Error ? err : new Error(enUS.portal.verifyFailed))
         }
       })
       .finally(() => {
@@ -87,9 +88,9 @@ export function PortalError({ message, retry }: { message: string | Error; retry
         <p className="font-bold text-slate-700">{message instanceof Error ? message.message : message}</p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <button type="button" onClick={retry} className="btn-outline">
-            <RefreshCw size={16} /> Retry
+            <RefreshCw size={16} /> {enUS.portal.retry}
           </button>
-          <button type="button" onClick={() => navigate('/')} className="btn-primary">Back to Home</button>
+          <button type="button" onClick={() => navigate('/')} className="btn-primary">{enUS.portal.backToHome}</button>
         </div>
       </div>
     </main>
@@ -107,15 +108,15 @@ export function SignOutButton() {
       }}
       className="btn-outline !py-2 text-sm"
     >
-      <LogOut size={16} /> Sign out
+      <LogOut size={16} /> {enUS.portal.signOut}
     </button>
   )
 }
 
 export function Workspace() {
   const { identity, loading, error, retry } = usePortalIdentity()
-  if (loading) return <PortalLoading message="Verifying your account…" />
-  if (error || !identity) return <PortalError message={error || 'Unable to verify your account.'} retry={retry} />
+  if (loading) return <PortalLoading message={enUS.portal.verifyAccount} />
+  if (error || !identity) return <PortalError message={error || enUS.portal.verifyFailed} retry={retry} />
   if (!isFounderEmail(identity.email)) return <Navigate to="/client-portal" replace />
 
   return <FounderWorkspace identity={identity} />
@@ -124,16 +125,16 @@ export function Workspace() {
 export function AdminPage() {
   const { identity, loading, error, retry } = usePortalIdentity()
   const navigate = useNavigate()
-  if (loading) return <PortalLoading message="Verifying founder access…" />
+  if (loading) return <PortalLoading message={enUS.portal.verifyFounder} />
   if (error || !identity) {
     const status = error instanceof ApiError ? error.status : null
     if (status === 401 || status === 403 || !getAuthToken()) {
-      return <AccessMessage title="401 / 403 · Founder access required" message="Sign in with an authorized AsvaTech founder account to continue." />
+      return <AccessMessage title={enUS.portal.founderRequiredTitle} message={enUS.portal.founderRequiredMessage} />
     }
-    return <PortalError message={error || "Unable to verify founder access."} retry={retry} />
+    return <PortalError message={error || enUS.portal.founderVerifyFailed} retry={retry} />
   }
   if (!isFounderEmail(identity.email)) {
-    return <AccessMessage title="403 · Founder access required" message="This dashboard is available only to authorized AsvaTech founders." />
+    return <AccessMessage title={enUS.portal.founderForbiddenTitle} message={enUS.portal.founderForbiddenMessage} />
   }
   return <AdminDashboard founderName={identity.name} onSignOut={() => { clearAuthToken(); localStorage.removeItem("asvatech_admin_email"); navigate("/"); }} />
 }
@@ -144,7 +145,7 @@ export function AccessMessage({ title, message }: { title: string; message: stri
     <section className="card max-w-lg p-8 text-center">
       <h1 className="text-2xl font-black">{title}</h1>
       <p className="mt-3 text-sm text-slate-600">{message}</p>
-      <button type="button" className="btn-primary mt-6" onClick={() => navigate("/")}>Back to Home</button>
+      <button type="button" className="btn-primary mt-6" onClick={() => navigate("/")}>{enUS.portal.backToHome}</button>
     </section>
   </main>
 }
@@ -154,9 +155,9 @@ export function NotFound() {
   return <main className="page-canvas grid min-h-[70vh] place-items-center p-6">
     <section className="card max-w-lg p-8 text-center">
       <p className="section-label">404</p>
-      <h1 className="mt-2 text-3xl font-black">Page not found</h1>
-      <p className="mt-3 text-sm text-slate-600">The page you requested could not be found.</p>
-      <button type="button" className="btn-primary mt-6" onClick={() => navigate("/")}>Back to Home</button>
+      <h1 className="mt-2 text-3xl font-black">{enUS.portal.notFoundTitle}</h1>
+      <p className="mt-3 text-sm text-slate-600">{enUS.portal.notFoundDescription}</p>
+      <button type="button" className="btn-primary mt-6" onClick={() => navigate("/")}>{enUS.portal.backToHome}</button>
     </section>
   </main>
 }
@@ -172,7 +173,7 @@ export function FounderWorkspace({ identity }: { identity: PortalIdentity }) {
   useEffect(() => {
     api.adminOverview()
       .then(setAdminOverview)
-      .catch((error: unknown) => setAdminOverviewError(error instanceof Error ? error.message : 'Dashboard summary is unavailable.'))
+      .catch((error: unknown) => setAdminOverviewError(error instanceof Error ? error.message : enUS.portal.summaryUnavailable))
   }, [])
 
   return (
@@ -185,67 +186,67 @@ export function FounderWorkspace({ identity }: { identity: PortalIdentity }) {
         <div className="py-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="section-label">Dashboard Overview</p>
-            <h1 className="mt-2 text-3xl font-black">Welcome, {identity.name}</h1>
+            <p className="section-label">{enUS.portal.dashboardOverview}</p>
+            <h1 className="mt-2 text-3xl font-black">{enUS.portal.welcome.replace('{name}', identity.name)}</h1>
               <p className="mt-1 text-xs font-bold text-slate-500">
-                <a href={OFFICIAL_CHANNELS.whatsapp} className="hover:text-[#9D174D]">WhatsApp only: {WHATSAPP_ONLY}</a>
-                {' · '}<a href={`mailto:${COMPANY_EMAIL}`} className="hover:text-[#9D174D]">{COMPANY_EMAIL}</a>
+                <a href={OFFICIAL_CHANNELS.whatsapp} className="hover:text-[#9D174D]">{enUS.company.whatsappPrefix}{enUS.company.whatsapp}</a>
+                {' · '}<a href={OFFICIAL_CHANNELS.email} className="hover:text-[#9D174D]">{enUS.company.email}</a>
               </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link to="/admin" className="btn-outline">
-              <ShieldCheck size={17} /> Open Admin Dashboard
+              <ShieldCheck size={17} /> {enUS.portal.openAdmin}
             </Link>
             <button type="button" onClick={live.refresh} disabled={live.loading} className="btn-outline">
-              <RefreshCw size={16} /> {live.loading ? 'Refreshing…' : 'Refresh'}
+              <RefreshCw size={16} /> {live.loading ? enUS.portal.refreshing : enUS.portal.refresh}
             </button>
             <Link to="/contact" className="btn-primary">
-              <BriefcaseBusiness size={17} /> New Proposal
+              <BriefcaseBusiness size={17} /> {enUS.portal.newProposal}
             </Link>
           </div>
         </div>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           <div className="card p-5">
-            <p className="text-sm text-slate-500">Beginning</p>
+            <p className="text-sm text-slate-500">{enUS.portal.beginning}</p>
             <p className="mt-2 text-3xl font-black">{adminOverview?.counts.beginning ?? '—'}</p>
           </div>
           <div className="card p-5">
-            <p className="text-sm text-slate-500">In Progress</p>
+            <p className="text-sm text-slate-500">{enUS.portal.inProgress}</p>
             <p className="mt-2 text-3xl font-black">{adminOverview?.counts.in_progress ?? '—'}</p>
           </div>
           <div className="card p-5">
-            <p className="text-sm text-slate-500">Completed</p>
+            <p className="text-sm text-slate-500">{enUS.portal.completed}</p>
             <p className="mt-2 text-3xl font-black">{adminOverview?.counts.completed ?? '—'}</p>
           </div>
         </div>
 
-        <section className="card mt-4 flex flex-wrap items-center justify-between gap-5 p-5" aria-label="Financial overview">
+        <section className="card mt-4 flex flex-wrap items-center justify-between gap-5 p-5" aria-label={enUS.portal.financialOverview}>
           <div>
-            <p className="text-sm font-bold text-slate-600">Financial overview</p>
+            <p className="text-sm font-bold text-slate-600">{enUS.portal.financialOverview}</p>
             {adminOverviewError && <p role="status" className="mt-1 text-xs text-amber-700">{adminOverviewError}</p>}
           </div>
           <dl className="grid min-w-[min(100%,26rem)] flex-1 grid-cols-3 gap-3 text-sm">
-            <div><dt className="text-slate-500">Agreed</dt><dd className="font-black">{adminOverview ? `₹${adminOverview.financials.agreed.toLocaleString('en-IN')}` : '—'}</dd></div>
-            <div><dt className="text-slate-500">Received</dt><dd className="font-black text-emerald-700">{adminOverview ? `₹${adminOverview.financials.received.toLocaleString('en-IN')}` : '—'}</dd></div>
-            <div><dt className="text-slate-500">Pending</dt><dd className="font-black text-[#BE185D]">{adminOverview ? `₹${adminOverview.financials.pending.toLocaleString('en-IN')}` : '—'}</dd></div>
+            <div><dt className="text-slate-500">{enUS.portal.agreed}</dt><dd className="font-black">{adminOverview ? `₹${adminOverview.financials.agreed.toLocaleString('en-IN')}` : '—'}</dd></div>
+            <div><dt className="text-slate-500">{enUS.portal.received}</dt><dd className="font-black text-emerald-700">{adminOverview ? `₹${adminOverview.financials.received.toLocaleString('en-IN')}` : '—'}</dd></div>
+            <div><dt className="text-slate-500">{enUS.portal.pending}</dt><dd className="font-black text-[#BE185D]">{adminOverview ? `₹${adminOverview.financials.pending.toLocaleString('en-IN')}` : '—'}</dd></div>
           </dl>
         </section>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[2fr_1fr]">
           <div className="card p-6">
-            <h2 className="font-black">Active projects</h2>
-            {live.loading && <p className="mt-4 text-sm text-slate-600">Loading project data…</p>}
+            <h2 className="font-black">{enUS.portal.activeProjects}</h2>
+            {live.loading && <p className="mt-4 text-sm text-slate-600">{enUS.portal.loadingProjects}</p>}
             {live.error && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3" role="alert">
                 <p className="text-sm font-bold text-red-700">{live.error}</p>
                 <button type="button" onClick={live.refresh} disabled={live.loading} className="btn-outline">
-                  <RefreshCw size={16} /> Retry
+                  <RefreshCw size={16} /> {enUS.portal.retry}
                 </button>
               </div>
             )}
             {!live.loading && !live.error && projects.length === 0 && (
-              <p className="mt-4 text-sm text-slate-600">No project data is available yet.</p>
+              <p className="mt-4 text-sm text-slate-600">{enUS.portal.noProjects}</p>
             )}
             {projects.map((p) => (
               <div key={p.name} className="mt-5 border-t pt-5">
@@ -262,9 +263,9 @@ export function FounderWorkspace({ identity }: { identity: PortalIdentity }) {
             ))}
           </div>
           <div className="card p-6">
-            <h2 className="font-black">Team activity</h2>
+            <h2 className="font-black">{enUS.portal.teamActivity}</h2>
             {!live.loading && !live.error && activity.length === 0 && (
-              <p className="mt-4 text-sm text-slate-600">No team activity is available yet.</p>
+              <p className="mt-4 text-sm text-slate-600">{enUS.portal.noActivity}</p>
             )}
             {activity.map((x) => (
               <div key={x} className="mt-5 flex gap-3 text-sm text-slate-600">
@@ -282,8 +283,8 @@ export function FounderWorkspace({ identity }: { identity: PortalIdentity }) {
 
 export function ClientPortal() {
   const { identity, loading, error, retry } = usePortalIdentity()
-  if (loading) return <PortalLoading message="Verifying your account…" />
-  if (error || !identity) return <PortalError message={error || 'Unable to verify your account.'} retry={retry} />
+  if (loading) return <PortalLoading message={enUS.portal.verifyAccount} />
+  if (error || !identity) return <PortalError message={error || enUS.portal.verifyFailed} retry={retry} />
   if (isFounderEmail(identity.email)) return <Navigate to="/workspace" replace />
 
   return <ClientPortalPage identity={identity} />
@@ -311,7 +312,7 @@ export function ClientPortalPage({ identity }: { identity: PortalIdentity }) {
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to load your client portal.')
+          setError(err instanceof Error ? err.message : enUS.portal.portalUnavailable)
         }
       })
       .finally(() => {
@@ -341,42 +342,42 @@ export function ClientPortalPage({ identity }: { identity: PortalIdentity }) {
           <BrandLogo />
           <div className="flex items-center gap-2">
             <button type="button" onClick={refresh} disabled={loading} className="btn-outline !py-2 text-sm">
-              <RefreshCw size={16} /> {loading ? 'Refreshing…' : 'Refresh'}
+              <RefreshCw size={16} /> {loading ? enUS.portal.refreshing : enUS.portal.refresh}
             </button>
             <SignOutButton />
           </div>
         </div>
         <div className="py-10">
-          <p className="section-label">Client portal</p>
-          <h1 className="mt-2 text-3xl font-black">Welcome, {identity.name}</h1>
+          <p className="section-label">{enUS.portal.clientPortal}</p>
+          <h1 className="mt-2 text-3xl font-black">{enUS.portal.welcome.replace('{name}', identity.name)}</h1>
           <p className="mt-2 text-sm text-slate-600">{identity.email}</p>
 
           {loading ? (
-            <div className="card mt-7 p-6 text-sm font-bold text-slate-600">Loading your projects and proposals…</div>
+            <div className="card mt-7 p-6 text-sm font-bold text-slate-600">{enUS.portal.loadingClientData}</div>
           ) : error ? (
             <div role="alert" className="card mt-7 flex flex-wrap items-center justify-between gap-4 p-6 text-sm font-bold text-red-700">
               <p>{error}</p>
               <button type="button" onClick={refresh} className="btn-outline shrink-0 text-slate-900">
-                <RefreshCw size={16} /> Retry
+                <RefreshCw size={16} /> {enUS.portal.retry}
               </button>
             </div>
           ) : (
             <>
               {portal && !portal.has_selected_project && (
                 <div className="asva-pop-in card mt-7 border-l-4 border-l-[#BE185D] bg-gradient-to-r from-pink-50 to-white p-6">
-                  <p className="font-black text-slate-900">Project not selected</p>
+                  <p className="font-black text-slate-900">{enUS.portal.projectNotSelected}</p>
                   <p className="mt-1 text-sm text-slate-600">
-                    Your submitted projects or proposals will appear here when available.
+                    {enUS.portal.projectNotSelectedDescription}
                   </p>
                 </div>
               )}
               {projects.length > 0 && (
                 <section className="card mt-7 p-6">
-                  <h2 className="text-lg font-black">Your projects</h2>
+                  <h2 className="text-lg font-black">{enUS.portal.yourProjects}</h2>
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     {projects.map((project, index) => (
                       <article key={project.id ?? `${project.name ?? project.title ?? 'project'}-${index}`} className="rounded-xl border border-slate-200 p-4">
-                        <h3 className="font-bold text-slate-900">{project.name || project.title || 'Project'}</h3>
+                        <h3 className="font-bold text-slate-900">{project.name || project.title || enUS.portal.projectFallback}</h3>
                         {project.status && <p className="mt-1 text-xs font-bold text-blue-700">{project.status}</p>}
                         {project.description && <p className="mt-2 text-sm text-slate-600">{project.description}</p>}
                       </article>
@@ -386,11 +387,11 @@ export function ClientPortalPage({ identity }: { identity: PortalIdentity }) {
               )}
               {proposals.length > 0 && (
                 <section className="asva-pop-in card mt-5 border-t-2 border-t-[#BE185D] p-6">
-                  <h2 className="text-lg font-black">Submitted proposals</h2>
+                  <h2 className="text-lg font-black">{enUS.portal.submittedProposals}</h2>
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     {proposals.map((proposal, index) => (
                       <article key={proposal.id ?? `${proposal.name ?? proposal.title ?? 'proposal'}-${index}`} className="rounded-xl border border-pink-100 bg-gradient-to-br from-white to-pink-50 p-4">
-                        <h3 className="font-bold text-slate-900">{proposal.name || proposal.title || proposal.service_category || 'Proposal'}</h3>
+                        <h3 className="font-bold text-slate-900">{proposal.name || proposal.title || proposal.service_category || enUS.portal.proposalFallback}</h3>
                         {proposal.status && <p className="mt-1 text-xs font-bold text-blue-700">{proposal.status}</p>}
                         {proposal.description && <p className="mt-2 text-sm text-slate-600">{proposal.description}</p>}
                       </article>
@@ -400,23 +401,23 @@ export function ClientPortalPage({ identity }: { identity: PortalIdentity }) {
               )}
               {portal?.has_selected_project && projects.length === 0 && proposals.length === 0 && (
                 <div className="card mt-7 p-6">
-                  <p className="font-black text-slate-900">Your project is being prepared</p>
-                  <p className="mt-1 text-sm text-slate-600">Your project and proposal details will appear here.</p>
+                  <p className="font-black text-slate-900">{enUS.portal.projectPreparing}</p>
+                  <p className="mt-1 text-sm text-slate-600">{enUS.portal.projectPreparingDescription}</p>
                 </div>
               )}
             </>
           )}
 
           <section className="mt-7 grid gap-4 sm:grid-cols-3">
-            <Link to="/contact" className="btn-primary">Request a Project Quote <ArrowRight className="cta-arrow" size={16} /></Link>
-            <Link to="/services" className="btn-outline">Services</Link>
-            <Link to="/solutions" className="btn-outline">Solutions</Link>
+            <Link to="/contact" className="btn-primary">{enUS.portal.requestQuote} <ArrowRight className="cta-arrow" size={16} /></Link>
+            <Link to="/services" className="btn-outline">{enUS.navigation.services}</Link>
+            <Link to="/solutions" className="btn-outline">{enUS.navigation.solutions}</Link>
           </section>
           <div className="mt-7 card p-6 text-sm text-slate-600">
-            <h2 className="font-black text-slate-900">Contact AsvaTech</h2>
-            <p className="mt-2"><a className="font-bold text-blue-700 hover:underline" href={`mailto:${COMPANY_EMAIL}`}>{COMPANY_EMAIL}</a></p>
+            <h2 className="font-black text-slate-900">{enUS.portal.contactAsvaTech}</h2>
+            <p className="mt-2"><a className="font-bold text-blue-700 hover:underline" href={OFFICIAL_CHANNELS.email}>{enUS.company.email}</a></p>
             <p className="mt-1 font-bold">
-              <a href={OFFICIAL_CHANNELS.whatsapp} className="hover:text-[#9D174D]">WhatsApp only: {WHATSAPP_ONLY}</a>
+              <a href={OFFICIAL_CHANNELS.whatsapp} className="hover:text-[#9D174D]">{enUS.company.whatsappPrefix}{enUS.company.whatsapp}</a>
             </p>
           </div>
         </div>
